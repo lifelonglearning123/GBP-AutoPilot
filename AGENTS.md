@@ -3342,3 +3342,179 @@ was on Berlin time, so verify stopped there before reaching anything new.
 `$env:TZ = 'Europe/London'; npx dotenv -e .env.local -- npx tsx scripts/verify.ts`.
 638 checks pass that way. The check itself should build its dates with
 `ukInstant`, not `new Date(y, m, d, h)`.
+
+## The rest of TradeWorthy's High list (2026-12-13)
+
+Four more of the eight: two post days, the emails, Google's own edits, and a
+way to send photos without signing in. ONE migration carries all of it,
+`drizzle/0054_post_days_emails_google_edits_upload_link.sql`, additive only.
+Left from the list: #1 step 2, an approval queue for a client's own changes,
+which nobody has asked for yet.
+
+### Two post days a week
+
+- `gbp_profiles.post_day_2`, null for one a week. `slotDates({ day, day2,
+  hour, count })` lays both days out in date order; `perWeekOf` is 1 or 2;
+  the page shows `HORIZON_WEEKS * perWeekOf` rows, so eight weeks is still
+  eight weeks. `tidyPlan` takes `postDay2`: empty, "0" or the same day as the
+  first all mean none.
+- The photo keeps to the FIRST post day, and the plan says which: "A post
+  every Tuesday and Friday at about 9am, with a photo on the Tuesday one every
+  two weeks." One a day at most is unchanged.
+- Set per business on the Posts tab. There is no agency-wide default.
+
+### Emails: one list, one rule for who gets them, and a record of each
+
+The question was "what emails does the tool send to clients, and how", and
+nobody could answer without reading the code. The code's answer had a hole: a
+1 or 2 star review was emailed to "the client", meaning people with a portal
+login, and that agency had seventeen clients and one login. Sixteen businesses
+were told nothing while a page said they were.
+
+- `src/lib/email-rules.ts` is the pure half, pinned. `EMAILS` is DATA, drawn on
+  Settings as "Emails your clients get" exactly as the code uses it. Only two
+  go to a client by themselves (the poor review, and the running-low reminder)
+  and each has a switch (`agencies.client_emails`, read by `clientEmailOn`);
+  switched off, the agency's inbox still gets its copy. Everything else is a
+  button somebody pressed.
+- WHO is `recipientsFor`, loaded by `emailRecipients` (recipients.ts), the ONE
+  loader: the client's logins, plus `clients.alert_email` / `alert_name`, a
+  contact with no login, set on the client's page. The Reviews tab's line
+  "When a 1 or 2 star review arrives: ... are emailed" reads the same answer
+  the sender does, so the page cannot say one thing while the mail does another.
+- `email_log` (in the RLS backstop): `sendEmail` writes a row for every
+  message as it leaves, sent, failed or not sent, with the CRM's own reason and
+  the contact and conversation ids. NEVER the body. `EmailLogList` shows it on
+  Settings ("Sent lately") and on each client's page, and "Open in Nexus
+  Portal" (`crmLink`, `agencies.crm_app_url`) goes to the message's own copy.
+- "Send a test email" (`EmailTest`, Settings) sends one real email the way
+  every client email is sent, through the agency's own sub-account, and prints
+  what the CRM answered.
+- THE MONTHLY REPORT (`monthly-report.ts`): off until switched on for a client
+  (`clients.monthly_report`), paid-up clients only, from the 3rd of the month
+  (`REPORT_DAY`, UK), one per business per month. The alerts table's unique
+  key (kind `monthly_report`, ref "2026-12") is the claim, as for the weekly
+  reminders, and a report nobody could be sent gives its claim back. The email
+  is short and links to the shared report (`/r/<token>`), because most owners
+  never sign in. "Send the report now" on the client's page ignores the date.
+
+### Google changing the listing
+
+Google keeps two versions of a listing, the owner's (which this app reads and
+writes) and the one customers see, which it may change itself or on a
+suggestion from the public. `metadata.hasGoogleUpdated` says they differ and
+`locations/...:getGoogleUpdated` says where. Nothing looked at either.
+
+- MOST OF THE FLAG IS NOISE. Measured on the 23 live profiles on 13 Dec, six
+  carried it: `metadata` is always listed (the flag is itself a field that
+  differs); `latlng` differed by 8 and 12 metres (Google's own pin);
+  `categories` was listed where both sides named the same ones; one customer
+  version came back with no categories at all, which is Google not saying.
+  So `editsFrom` (`google-edit-rules.ts`, pinned) compares each field by what
+  a customer would READ, a side Google left empty is "cannot tell", and a pin
+  within `PIN_METRES` (150) is the same pin. An alert that cried wolf on five
+  profiles the first morning would be switched off by the sixth.
+- TOLD ONCE. Each difference carries a `ref` made from Google's own value, and
+  the alerts table's unique key (kind `google edit`) is the claim. The same
+  difference tomorrow is the same row; only Google showing something new rings.
+  A difference that has gone is marked seen, whoever settled it.
+- `checkGoogleEdits` (`google-edits.ts`) runs in the daily round for every
+  linked business, paid or not: two reads, both free. IT WRITES NOTHING TO
+  GOOGLE. The email goes to the agency's inbox and never to a client.
+- The daily round now reads each profile BACK. Before this the copy held here
+  was whatever the last "Find my listings" or the last save left, so a detail
+  changed on Google itself stayed wrong in the app until somebody pressed a
+  button. The job log says what moved.
+- `GoogleEditsPanel` on the Google profile tab, both sides: the two versions
+  side by side. The agency gets "Check Google again" and "Got it"; a client
+  reads the same two versions and "<agency> has been told", with no "Got it",
+  because the alert is the agency's. Today and the Clients list count it.
+- The first daily round after this is deployed will find the differences that
+  are already there (about four real ones on 13 Dec) and email each agency once.
+
+### Sending photos without signing in, and saying what they are of
+
+- ONE LIVE LINK PER BUSINESS, `/send/<token>` on the agency's own address,
+  from the Posts tab ("A link for sending photos without signing in"). Table
+  `gbp_upload_links`, in the RLS backstop. THE TOKEN IS KEPT IN CLEAR, unlike
+  a connect link's: this one is pasted into onboarding emails and saved on a
+  phone, so it has to be showable again, as a report share is. What bounds it
+  is that it can be switched off, and that nothing sent through it goes anywhere.
+- HELD. An upload through the link is `gbp_photo_queue.status = 'offered'`
+  (`OFFERED`). Every reader of the queue asks for `queued`, so an offered
+  photo gets no caption, no line in "what has been happening", and cannot
+  reach Google (`postPhoto` refuses it by name) until somebody signed in
+  presses "Add to the queue" in the `SentIn` card. A stranger with the link
+  can waste a little storage and nothing else.
+- JOB, TOWN AND A NOTE, all optional, on both doors (the link and the signed-in
+  upload). They are LABELS, tidied by `tidyJobFields` (links and control
+  characters out, lengths capped). The caption writer is given them as facts
+  per photo (`captionFact`) and told they are labels from the business, not
+  instructions, and never to copy a customer's name, a street, a price or a
+  date out of a note. A job with a name or a note also becomes a dated line in
+  the post notes (`notesLine`), which is what gives the next post something
+  that happened. The inbox groups by job (`groupByJob`), unnamed last.
+- BRAKES in `upload-link-rules.ts`, pinned: 20 a send, 60 a day, 6 videos a
+  day, 120 held at once. A refusal says what to do and never that a limit was
+  met. The route checks `fromThisSite`, a crawler's user agent, a hidden trap
+  field, that the host is the link's own agency, and `clientPaidUp`.
+- WHO MAY: the agency always. A client makes or stops the link with the
+  "settings" need, so a managed client sees it and has no button; adding or
+  removing what was sent in needs only "contribute", because it is the same
+  act as uploading signed in.
+- `photo-intake.ts` is the shared half of both upload routes (`takeFiles`,
+  `storeFrame`), so the public door and the signed-in one cannot drift on what
+  a file must be. `/send` and `/api/gbp/send` are in `PUBLIC_PATHS`.
+- No email is sent when photos arrive. Today ("N photos sent in, waiting for a
+  look") and the Clients list show it.
+
+### Looking at new screens before they are deployed
+
+The schema in the code is ahead of the production database until the deploy
+applies the migration, so a local `next start` cannot render a page that reads
+a new column. The design check was done on a preview with NO database: esbuild
+bundles the real components with stubs for `next/navigation` and `next/link`,
+the stylesheet is compiled with `@tailwindcss/node`, and the installed Chrome
+takes the pictures through puppeteer-core.
+
+- Phone width is still an `<iframe width=390>`. The iframe must be set from a
+  page already on a `file://` address: from about:blank it never loads and
+  every call into the frame times out after 30 seconds with no reason given.
+- Measure the content (`#root`'s bottom), not the iframe document's
+  `scrollHeight`, which is the iframe's own height. Screenshot a tall section
+  with `page.screenshot({ clip })`; an element screenshot inside the iframe
+  times out.
+- What the check changed: tap targets under 24px (the remove cross on a chosen
+  file, Clear, Change, two fold lines, the CRM link); the job boxes' hints,
+  which were a roofer's ("New slate roof", "Maidstone") on a page a beauty
+  salon's owner also opens, and now say what to type; the email log's line,
+  which printed a business's name three times when the client and the business
+  share one and the subject names it too; and the queue's buttons, pushed to
+  the bottom of each card so a row lines up whether or not a photo has a job.
+- After the deploy the live pages still need looking at: the preview has no
+  server, so it cannot show a page as the server draws it.
+
+### Shipped, and what was and was not checked live
+
+- Platform commit `e7e29ba`, pushed 2026-12-13; Vercel reported the deploy
+  complete, which means `vercel-build` ran migration 0054 before the build.
+- PROVING A MIGRATION WITHOUT TOUCHING THE DATABASE: open
+  `/send/AAAAAAAAAAAAAAAAAAAAAA` signed out. A link must be 22 characters of
+  base64url before the database is asked (`looksLikeUploadToken`); a shorter
+  made-up one is refused in code and proves nothing. A well-formed unknown one
+  runs a query that selects the whole `agencies` and `gbp_profiles` rows
+  beside `gbp_upload_links`, so it names every new column, and a missing one
+  would be a 500. It answered 200 with "This link has been switched off" on
+  the platform's host and on an agency's, the agency's page carrying the
+  agency's name and no platform or supplier word. `/api/gbp/send` answers a
+  GET with 405, so the route is public and not sent to the sign-in page.
+- NOT LOOKED AT LIVE: every signed-in page (Settings, a client's page, the
+  Posts, Reviews and Google profile tabs). The saved browser session in
+  `C:\Python\tools\playwright\profile` had expired and every page went to
+  `/login`. Run `node login.mjs` there, sign in, close the window, then
+  `node live-0054.mjs <a folder for the pictures>`: it opens those pages read
+  only, says which headings it found, and photographs each at desktop and
+  phone width. `BUSINESS=<part of a name>` picks the business.
+- Nothing has been sent through the new code yet: no test email, no upload
+  through a link, no monthly report. The first daily round after the deploy
+  is the first run of the Google comparison and of the profile read-back.
