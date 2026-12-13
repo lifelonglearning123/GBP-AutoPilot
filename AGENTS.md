@@ -3508,13 +3508,30 @@ takes the pictures through puppeteer-core.
   the platform's host and on an agency's, the agency's page carrying the
   agency's name and no platform or supplier word. `/api/gbp/send` answers a
   GET with 405, so the route is public and not sent to the sign-in page.
-- NOT LOOKED AT LIVE: every signed-in page (Settings, a client's page, the
-  Posts, Reviews and Google profile tabs). The saved browser session in
-  `C:\Python\tools\playwright\profile` had expired and every page went to
-  `/login`. Run `node login.mjs` there, sign in, close the window, then
-  `node live-0054.mjs <a folder for the pictures>`: it opens those pages read
-  only, says which headings it found, and photographs each at desktop and
-  phone width. `BUSINESS=<part of a name>` picks the business.
+- LOOKED AT LIVE, the same evening, once the saved browser session was signed
+  in again (it had expired; every page went to `/login`). A client's page
+  ("Emails to this client", the alert contact, the monthly report, "Sent to
+  this client"), the Posts tab (the plan opened, with "no second day"; the
+  card for the photo link), the Reviews tab ("When a 1 or 2 star review
+  arrives: Emailed to ...") and Settings (the nine emails with their two
+  switches, "Send a test email", "Sent lately", "Where you sign in to Nexus
+  Portal"). Each as the preview had it, none with sideways scroll at 390px.
+- `node live-0054.mjs <a folder for the pictures>` in
+  `C:\Python\tools\playwright` does that look again, read only: it says which
+  headings it found and photographs each page at desktop and phone width.
+  `node login.mjs https://gbp.macaws.ai/login` first if the session has gone;
+  WITHOUT the address `login.mjs` opens GoHighLevel. `BUSINESS=<part of a
+  name>` picks the business. Settings is for an agency's OWNER and sends
+  anybody else to the dashboard: `VIEW_AS=<part of an agency's name>
+  ONLY=settings` goes through the admin's "View their workspace" button. The
+  agencies are listed on `/admin`; `/admin/agencies` is a 404. Press "Back to
+  admin" afterwards, or the saved session stays inside that agency.
+- The Google profile tab shows nothing new until a difference has been found:
+  the panel is only drawn when there is one, so "Check Google again" is not
+  offered on a business with none. The first daily round fills it.
+- SEEN ON THE WAY, older than this work and not changed: the table of
+  businesses at the top of a client's page keeps its four columns at phone
+  width, so the name and the score pill break a word a line.
 - Nothing has been sent through the new code yet: no test email, no upload
   through a link, no monthly report. The first daily round after the deploy
   is the first run of the Google comparison and of the profile read-back.
