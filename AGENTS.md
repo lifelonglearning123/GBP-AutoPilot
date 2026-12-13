@@ -3227,3 +3227,108 @@ ever read "Agrees". Most of the rest were our own blind spots.
   charge; `searches` is calls. Tried 2026-11-26: Yell read every time,
   Treatwell once in five ("Scraping failed", a 500: no page, not an error),
   Facebook never.
+
+## What a client may do, and the photo on the post (2026-12-13)
+
+From TradeWorthy's bug list of 11 Dec (the CSV in this folder). Two of its
+eight High items are built; the other six are designed in the conversation
+and not started (two post days, email log and test button, alert contact,
+Google-edit alerts, upload link with job fields, approval queue).
+
+### The agency chooses what its clients can do
+
+AMENDS "Agency and portal are the same product" (2026-09-28). That rule let a
+client do whatever the agency could, to its own business, and for an agency
+that RUNS the profile as a service it was a hole: a client login saved
+categories, hours and services straight to Google, switched off the hold on
+1 and 2 star replies, and moved the post plan. Parity is now of what is
+SHOWN. What can be CHANGED is the agency's choice.
+
+- `agencies.client_access` (`manage` | `contribute`, default `manage`) and
+  `clients.client_access` (null = the agency's). Migration 0053. Rules in
+  `src/lib/auth/client-access-rules.ts`, a pinned leaf: `accessOf` (client's
+  own, else agency's, else `manage`, so a missing column locks nobody out),
+  `mayClient`, `isManaged`, `refusalLine`.
+- ENFORCED IN ONE PLACE: `ownProfile(profileId, need)` in
+  `src/app/portal/gbp-actions.ts`. Every action states a `Need`: view,
+  contribute, check, settings or publish. `contribute` access allows the first
+  three. verify fails if a portal action states none, or does not reach the
+  gate. A NEW PORTAL ACTION MUST PASS A NEED; hiding its button is not the rule.
+- A managed client can: read everything, upload photos, write "what has been
+  happening", change the wording of a waiting reply and send it across
+  (logged as "reply wording from the client"), and run a search, map,
+  listings or website check. Nothing that writes to Google or changes how the
+  service runs.
+- The screens show and do not offer. `ProfileAsShown` (basics-form.tsx)
+  writes every value out in full: not the form with its buttons removed, and
+  not the one-line summaries, which hide what the owner came to check.
+  `managedBy` (the agency's name) is the one prop on `ReplyMode`,
+  `ReviewsPanel`, `SchedulePlan` and `PostQueue`; `handledBy` on `NextSteps`,
+  `DetailsLine`, `ReviewsCard`. The CRM panel, the search picker, the
+  directory switches and the drafts for approval are not drawn (this closes
+  the list's #3 too). `describeWeeks` and `queueFor` take `who`, so a client
+  reads "4 waiting for TradeWorthy", not "waiting for you".
+- Set on `/agency/settings` ("What your clients can do", owner only) and per
+  client on the client's page. The agency row is cached 30 seconds per server
+  (`invalidateTenantCache` clears the one that saved), so a change reaches
+  every client within that.
+- Still open, and said: a photo a managed client uploads goes up on its photo
+  day with no agency look, as every photo does. TradeWorthy did not ask for a
+  hold; an "offered" status on the queue is the way if they do.
+
+### A post could never carry an image
+
+`publishPost` sent `media` when `gbp_posts.media_url` was set, and nothing in
+the code ever set it: 0 of 211 posts had one. Photos went to the GALLERY on
+the post day instead. GoPro Roofing uploaded a photo on 10 Dec, published the
+week's post by hand a minute later, and the post went out bare with the photo
+"queued for 15 Dec". Photo publishing itself was never broken (43 sent on
+schedule, none failed).
+
+- On a photo day the photo goes up ON the post. The plan is unchanged; the
+  sentence now reads "with a photo on it every two weeks".
+- `photoDueWith` (queue-rules.ts, pinned): a photo rides the post of its own
+  day whenever that post goes (so "Publish now" takes it), and any post once
+  its day has come. A post published early does not take a later day's photo.
+- `post-photo.ts`: `takePhotoForPost` CLAIMS the photo (the same claim the
+  schedule uses) after the post is claimed; `photoWentWithPost` marks it
+  posted, records `gbp_photo_queue.post_id` and moves the photo date on;
+  `releasePhoto` on every path where the post did not go. First in, first
+  out: when a VIDEO is next it keeps its turn for the gallery, because
+  Google's posts take none.
+- THE POST GOES FIRST in both sweeps (due.ts, daily.ts), then the profile is
+  READ AGAIN before `runPhotoSchedule`: the copy read earlier still holds the
+  photo date the post just moved and would send a second photo. With no post
+  that day the photo goes to the gallery by itself, as before.
+- A photo Google refuses on a post must not cost the post its day: on a 400
+  only, the post is sent again without it. Never after a timeout or a 500,
+  which may already have made the post.
+- `syncPhotos` keeps the LATER of Google's newest photo and our own newest
+  posted one: a post's picture may not be in Google's media list, and the
+  photo check would otherwise call a profile stale the morning after.
+- SHIPPED AND PROVEN ON A LIVE LISTING (2026-12-13, platform commit
+  `8158537`, migration 0053 applied by the deploy). GoPro's own sequence on
+  the macaws.ai listing, through the product's functions: one photo uploaded,
+  the week's post written for the photo day (15 Dec) and published by hand
+  two days early. Google answered LIVE within 40 seconds with the photo on the
+  post (`media[0].googleUrl` serves the JPEG). Our rows: post `posted` with
+  `media_url`, photo `posted` with `post_id`, next photo day moved to 29 Dec.
+- A POST'S PICTURE IS NOT IN GOOGLE'S MEDIA LIST. `listMedia` still returned
+  2 items afterwards; the post's image lives under `media/localPosts/...`. So
+  `photos_count` does not grow from photos that go on posts, and the "ten or
+  more photos" half of the photos check will not move for a business under
+  ten. STILL TO DECIDE, after looking at the public listing by eye: if the
+  picture shows under Photos, count our own post photos into the tally in
+  `syncPhotos`; if it does not, also upload it to the gallery in
+  `photoWentWithPost`. Do not do both blind: a photo twice in a public
+  gallery is worse than a count that lags.
+
+### Running verify on this PC
+
+`scripts/verify.ts` has one check ("scheduled work waits for a window") that
+only passes when the machine's clock is on UK time, and on 2026-12-13 this PC
+was on Berlin time, so verify stopped there before reaching anything new.
+`TZ=Europe/London` is ignored in Git Bash. In PowerShell:
+`$env:TZ = 'Europe/London'; npx dotenv -e .env.local -- npx tsx scripts/verify.ts`.
+638 checks pass that way. The check itself should build its dates with
+`ukInstant`, not `new Date(y, m, d, h)`.
