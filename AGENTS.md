@@ -3313,15 +3313,25 @@ schedule, none failed).
   two days early. Google answered LIVE within 40 seconds with the photo on the
   post (`media[0].googleUrl` serves the JPEG). Our rows: post `posted` with
   `media_url`, photo `posted` with `post_id`, next photo day moved to 29 Dec.
-- A POST'S PICTURE IS NOT IN GOOGLE'S MEDIA LIST. `listMedia` still returned
-  2 items afterwards; the post's image lives under `media/localPosts/...`. So
-  `photos_count` does not grow from photos that go on posts, and the "ten or
-  more photos" half of the photos check will not move for a business under
-  ten. STILL TO DECIDE, after looking at the public listing by eye: if the
-  picture shows under Photos, count our own post photos into the tally in
-  `syncPhotos`; if it does not, also upload it to the gallery in
-  `photoWentWithPost`. Do not do both blind: a photo twice in a public
-  gallery is worse than a count that lags.
+- GOOGLE KEEPS A POST'S PICTURE WITH THE POST, so the photo goes into the
+  gallery as well (platform commit `56c6f4c`). Settled the same day, on two
+  live listings: our test post's picture was not in `listMedia` forty minutes
+  later (its image lives under `media/localPosts/...`), nor in the Photos
+  section a signed-out visitor sees, where it showed only under "From the
+  owner"; and a picture somebody had put on GoPro's 10 Dec post through
+  Google itself was still not in that listing's 63-item gallery two days on.
+  `photoWentWithPost` takes the connection and calls `createPhoto` AFTER the
+  photo is recorded as gone; a gallery Google refuses is written on the photo
+  and in the log and never undoes the post. It cannot show twice in the
+  gallery, because the post's copy is never in it.
+- HOW IT WAS CHECKED, to do again: Playwright with the installed Chrome
+  (`channel: "chrome"`; the bundled browser is not installed), signed out,
+  `https://www.google.com/maps?cid=<cid>&hl=en-GB`, press "Reject all", and
+  keep the reply from `/maps/preview/place`. In its place record, fields 37,
+  51 and 72 are the hero, the photo list and the photo tiles; field 122 is
+  the owner's posts, each with its pictures. Signed-out Maps in the EU is a
+  "limited view", so prove the method on a listing known to have gallery
+  photos first (Oakstone and GoPro did show theirs).
 
 ### Running verify on this PC
 
