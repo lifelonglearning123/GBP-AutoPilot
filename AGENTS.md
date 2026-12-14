@@ -3619,3 +3619,84 @@ waiting for a look") and on the Clients row; "Remove it" said "1 removed.";
 the link switched off and then read "This link has been switched off"; and
 "billed directly" was turned off again. Nothing was queued or sent to Google.
 The admin log keeps the two billed-directly entries under the admin's name.
+
+## Email from macaws.ai lands in Yahoo's spam, and why (2026-12-14)
+
+The Settings test email (02:54, to chao@macaws.ai) never reached that inbox,
+and the same test sent to a Yahoo address went to Yahoo's spam. GoHighLevel
+recorded both as delivered. Nothing in the platform is wrong; this is the
+sending domain's standing.
+
+- READING A SENT EMAIL'S FATE: `email_log.crm_message_id` holds the EMAIL
+  message id, not the conversation message id. `GET
+  /conversations/messages/{id}` answers "Message does not exist";
+  `GET /conversations/messages/email/{id}` returns `emailMessage.status`
+  (`delivered`), the provider (mailgun) and the from address. "Delivered"
+  only means the receiving server took it, never that it reached an inbox.
+- THE SETUP IS SOUND. The macaws.ai sub-account sends through its own sending
+  domain, `send.macaws.ai` (Mailgun, DKIM selector `krs`). A real reminder
+  from it, read raw in Gmail, passes DKIM, SPF and DMARC, and lands in Gmail's
+  inbox. Neither the domain nor the sending IP is on Spamhaus, SpamCop,
+  Barracuda, SURBL or URIBL.
+- WHY YAHOO DISTRUSTS IT: very low volume, sent from Mailgun's shared "Low
+  volume bucket" IP pool, and a test email is the weakest content there is
+  (the word "test" twice, two sentences, one link). Yahoo is the strictest of
+  the big providers with small senders. A dedicated IP is not worth it at
+  this volume.
+- The sales bot's cold outreach is NOT a cause: it goes through Instantly from
+  19 mailboxes on seven other domains (fruitfulinsights.*, alliancekaleidoai,
+  kaleidosignal, vistaarray), none of them macaws.ai.
+- macaws.ai's DNS is at CLOUDFLARE (mail itself is IONOS, MX `mx00/mx01.ionos.co.uk`).
+
+### DMARC Management is on; the policy is still none
+
+On 2026-12-14 Cloudflare DMARC Management was switched on for macaws.ai. It
+added Cloudflare's report address beside ours and changed nothing else:
+
+    before  v=DMARC1; p=none; rua=mailto:chao@macaws.ai
+    after   v=DMARC1; p=none; rua=mailto:88ba85a781d44fd68965735437ede9cb@dmarc-reports.cloudflare.net,mailto:chao@macaws.ai
+
+The plan is to move to `p=quarantine` (Yahoo and Gmail trust an enforced
+domain more), but ONLY after reading the reports, because far more than IONOS
+and GoHighLevel are set up to send as macaws.ai. From the zone's records:
+
+- IONOS mailbox (`s1-ionos`, `s2-ionos`, `s42582890`).
+- GoHighLevel: `send.macaws.ai` (`krs`), and two older Mailgun domains,
+  `do-not-reply.macaws.ai` (`pic`) and `email.macaws.ai` (`mailo`). The root
+  SPF also includes `mailgun.org`.
+- Amazon SES: three Easy DKIM keys on macaws.ai itself, plus `_amazonses`.
+- Resend on `auth.macaws.ai` (MAIL FROM `send.auth.macaws.ai`), possibly the
+  platform's sign-in emails.
+- Mailtrap (`rwmt1`, `rwmt2`).
+- Unidentified: `marketing2025` and `default`.
+- `leonardopower.com._report._dmarc.macaws.ai` lets macaws.ai receive
+  Leonardo Power's DMARC reports; leave it.
+
+NEXT, from about 17 Dec: read Email > DMARC Management > DMARC reports in
+Cloudflare, list every service sending as macaws.ai with its pass rate, set
+up any real sender that fails, and only then change `p=none` to
+`p=quarantine`, with Chao's go-ahead. Changing a policy before the reports
+would send a forgotten sender's mail to spam everywhere.
+
+### Tools used, to do it again
+
+- `C:\Python\tools\playwright\cf.mjs` drives the Cloudflare dashboard through
+  the saved browser profile: `STEP=read` (the zone's DMARC, DKIM, TXT and MX
+  records and the DMARC Management page, read only) and `STEP=dmarc-on`
+  (press Enable, then press Next only if the proposed record keeps the policy
+  and our address). Sign in first with `node login.mjs
+  https://dash.cloudflare.com/login`.
+- CLOUDFLARE CHALLENGES A HIDDEN BROWSER ("Verify you are human"), so the
+  script runs with `HEADED=1` and waits for the person at the window. It
+  never answers that check itself. The sign-in reaches several accounts, so
+  the zone is found through Domains, not from the landing page.
+- `real-tests.mjs` `STEP=test-email` now takes `TO=<address>` for an address
+  the user named for that run; otherwise it still refuses anything not
+  @macaws.ai.
+- A raw message can be read through the Gmail connector with `get_message`
+  `messageFormat: RAW` (base64url); its `Authentication-Results` header shows
+  DKIM, SPF and DMARC. The connected Gmail is the Artificial Ignorance support
+  desk, which receives the platform's reminders.
+- A sign-in window left open blocks every later run on the same profile
+  (Chrome exits with code 21). Close it with `CloseMainWindow()`, not a kill,
+  so the new sign-in is written to disk.
