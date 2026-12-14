@@ -3566,8 +3566,11 @@ platform admin, inside one agency's workspace, a step at a time:
 signed out, removes it and switches the link off; `posts-card` reads the
 photo link card at desktop and phone width and follows its link; `two-days`
 adds Friday as a second post day, reads the plan, takes it away and checks
-the plan, the weeks and the next photo day are as they were. Whatever a step
-changed is put back in its `finally`, even when the step fails.
+the plan, the weeks and the next photo day are as they were; `billed-photo`
+marks the business's client "billed directly" (refused unless the card says
+it has no billing email, so no invitation can go), runs `upload-link`, then
+turns it off. Whatever a step changed is put back in its `finally`, even when
+the step fails.
 
 - "View their workspace" and "Back to admin" are FORMS that post and then
   redirect. Click one and navigate straight away and the post is cancelled:
@@ -3603,5 +3606,16 @@ Subscription card, with no sideways scroll at 390px; and adding Friday then
 taking it away left the plan, all eight weeks and the 29 Dec photo day exactly
 as they were. With Friday on, the page read "A post every Tuesday and Friday
 at about 9am, with a photo on the Tuesday one every two weeks" and laid out 16
-post days. The photo upload through the link is still untested end to end: it
-needs a client that pays or is billed directly.
+post days.
+
+The photo link, end to end, the same day (`billed-photo` on the macaws.ai
+listing): with the client billed directly, the card gave no warning and "Here
+is the link. Send it however suits them."; signed out, a headless browser was
+refused with the plain "Those could not be sent just now" (the bot guard); a
+phone browser sent one photo with a job, town and note and was told "1 photo
+sent. macaws.ai will look at it before anything goes on your Google profile";
+it was held under its job on the Posts tab, counted on Today ("1 photo sent in,
+waiting for a look") and on the Clients row; "Remove it" said "1 removed.";
+the link switched off and then read "This link has been switched off"; and
+"billed directly" was turned off again. Nothing was queued or sent to Google.
+The admin log keeps the two billed-directly entries under the admin's name.
