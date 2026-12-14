@@ -3700,3 +3700,73 @@ would send a forgotten sender's mail to spam everywhere.
 - A sign-in window left open blocks every later run on the same profile
   (Chrome exits with code 21). Close it with `CloseMainWindow()`, not a kill,
   so the new sign-in is written to disk.
+
+## A city is searched where the business is, and its demand is the borough's (2026-12-14)
+
+Growtth ai's client Beauty Bar (399 Edgware Rd, London NW9 0AS) was told by the
+free check that the three salons above it were rivals. They were 8 to 10 miles
+away by road, and the owner asked how they could be competitors. They were
+right. The check took the town from the address ("London"), searched "beauty
+salon london", and a city's name in a Maps search is answered across the whole
+city, whatever spot the search is made from. Searched as "beauty salon
+colindale" from the same spot, the three above it were 0.2 to 0.8 miles away,
+and Beauty Bar was 15th of 20. The demand figure had the same fault, made
+worse: 256,300 searches a month "near London", of which about 22,600 were for
+a beauty salon.
+
+- `search-area-rules.ts` (pure, pinned) and `search-area.ts` (the free lookups:
+  postcodes.io places and postcodes, OpenStreetMap reverse at zoom 14, held in
+  memory, never throwing). `WHOLE_CITIES` lists post towns that are a whole
+  city. Every other town is searched and counted exactly as before.
+- In a whole city, the SEARCH names the neighbourhood: the town the visitor
+  typed when it is a real place within `NEAR_MILES` (3) of the listing, else
+  the area OpenStreetMap puts the listing in, confirmed against the UK places
+  list (`neighbourhoodOf`, `nearestNamed`). With neither, no rank search runs:
+  a rank against the whole city is the wrong answer, not a rough one. A
+  visitor typing "london" for a listing with no town on its address counts as
+  a whole city too.
+- In a whole city, the DEMAND is the council area from the postcode, named the
+  way Keyword Planner names it ("London Borough of Brent", `areaNames`,
+  `pickLocation`). Keyword Planner has no figures for a postal district (NW9
+  returned nothing). No postcode means no figure, never the city's.
+- A cached free check that searched a whole city (`searchedWholeCity`) is run
+  again, not shown again. A narrowed search says so under the rank
+  (`narrowedNote`), because an owner reading "London" on their own address
+  will otherwise wonder why we searched somewhere else.
+- Each rival above them carries `miles` from the listing (`rivalsAbove(...,
+  from)`, `distanceWords`), on the sales page and the leads list. Rivals saved
+  before this have no distance and show none.
+- The paid side follows the same rule: `suggestKeywords` narrows a city
+  address with `profileSearchTown`, and the overview and report count
+  `profileDemandArea`. A town taken from a description, website or service
+  area is left alone. The four paying businesses whose tracked searches
+  already name a whole city (Love-Teeth, Peter Deer, LT Fitwell, Logo-Co) were
+  NOT changed: their searches are the agency's choice.
+
+Counting each search once (`keepPhrases`, demand-rules.ts):
+
+- A phrase must carry a word that NAMES the trade ("beauty" of "Beauty salon",
+  never its "salon"). `GENERIC` lists the nouns that say what kind of place,
+  not what trade; `demandTradeWords` drops a category made only of them
+  ("Service establishment"). "hair salon near me" was being counted as a
+  beauty salon's demand.
+- Google's own tags are used: a phrase tagged as a brand is dropped, and one
+  Google files under another kind of business ("hair and beauty salon near
+  me" is a hair salon) is dropped. They come from `volume.ts`, and cached rows
+  get them on their next refresh.
+- One pooled figure, counted once. Keyword Planner gives every rewording the
+  same figure ("hair salon near me", "hair salon near by me", "near hair salon
+  near me", 40,500 each). Same figure + same words once filler and generic
+  nouns are set aside = one search, shown under its plainest wording. A
+  nearby search is never merged with a plain one: London gave "roofing
+  companies" 590 and "... near me" 720 in one read and both 590 in another.
+- `NOT_THE_TRADE` (jobs, courses, supplies, now also website, logo, equipment,
+  furniture) is tested only on the words that are NOT the trade, so a web
+  designer keeps "website design" and an insurance broker "car insurance".
+- Cache hits are counted by today's rules, so EVERY cached figure moved when
+  this shipped, not only London's: Swindon's "electrical installation service"
+  row went from 600 to 240, because four rewordings of "electrician near me"
+  at 110 had been counted four times.
+- Known limit: unbranded business names Google tags as non-brand ("beauty
+  station", "urban beauty") are still counted. About 90 of Brent's 520. No
+  vendor signal tells them apart; a word list would be guessing.
