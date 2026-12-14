@@ -3770,3 +3770,23 @@ Counting each search once (`keepPhrases`, demand-rules.ts):
 - Known limit: unbranded business names Google tags as non-brand ("beauty
   station", "urban beauty") are still counted. About 90 of Brent's 520. No
   vendor signal tells them apart; a word list would be guessing.
+
+Confirmed live after platform `1d2edcc` deployed (2026-12-14), by running the
+free check on gbp.growtth.ai signed out, typing what the owner typed ("beauty
+bar", "colindale"), at desktop width and as a phone:
+
+- The search was "beauty salon colindale", with the narrowed-search sentence
+  under the rank. The three above Beauty Bar were 0.2, 0.5 and 0.6 miles away,
+  each with its distance printed; no sideways scroll at 390px.
+- "520 people a month search near Brent for what you do", where the same page
+  had said 256,300 near London that morning.
+- Beauty Bar came 20th of 20, where the dry run two hours earlier had it 15th
+  with three different businesses above it. Maps order moves between reads;
+  say so to a client rather than quoting one position as fixed.
+- The re-run is attached to Beauty Bar's existing lead on Growtth's list, so
+  the agency sees the corrected rank there.
+- `C:\Python\tools\playwright\free-check-rerun.mjs` does this again:
+  `SITE=<agency address> NAME=<name> TOWN=<town> PICK=<text in the right
+  listing, the postcode is safest> node free-check-rerun.mjs <out dir>`. It
+  runs once at desktop width (a full check, about 7 search credits) and once
+  as a phone (answered from the check's cache), and photographs both.
