@@ -3529,9 +3529,28 @@ takes the pictures through puppeteer-core.
 - The Google profile tab shows nothing new until a difference has been found:
   the panel is only drawn when there is one, so "Check Google again" is not
   offered on a business with none. The first daily round fills it.
-- SEEN ON THE WAY, older than this work and not changed: the table of
-  businesses at the top of a client's page keeps its four columns at phone
-  width, so the name and the score pill break a word a line.
+- SEEN ON THE WAY and fixed the next day (platform `54f6749`): the table of
+  businesses on a client's page kept its four columns at phone width, so the
+  name and the score pill broke a word a line. See below.
 - Nothing has been sent through the new code yet: no test email, no upload
   through a link, no monthly report. The first daily round after the deploy
   is the first run of the Google comparison and of the profile read-back.
+
+## A list of businesses is a card per business when it is narrow (2026-12-14)
+
+- `<Table stack>` (ui.tsx) opts a table in; `.stack-table` in globals.css does
+  the rest. The switch is a CONTAINER query on the table's own width (44rem),
+  never a media query: from 768px the sidebar takes 240px, so an upright
+  tablet has a phone's room for the table and the viewport says nothing.
+- A row opts in by its classes: `stack-row` on the `tr`; the first cell's
+  children become the card's left column (`display: contents`), a
+  `stack-full` line inside it spans the whole card (the duplicate-listing
+  pill broke in two beside the score); `stack-score` sits top right over two
+  rows; each `stack-wide` cell runs beneath with a `stack-label` carrying its
+  column heading's word. Rows without `stack-row` (a client's heading, "no
+  business yet", the empty state) just run the full width.
+- Every link in a card is padded to 24px tall. Used by the client page and
+  the Clients list, which share `BusinessRow`; any other table can take
+  `stack` the same way if it marks its cells.
+- Confirmed on the live site after the deploy, at 390px and at desktop width,
+  on both pages (`ONLY=client` and `ONLY=clients` with `live-0054.mjs`).
