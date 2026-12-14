@@ -3563,8 +3563,11 @@ platform admin, inside one agency's workspace, a step at a time:
 `recon` and `who-pays` only read; `leave` ends an admin view left open;
 `test-email` sends one email to the signed-in address (refused unless it ends
 @macaws.ai); `upload-link` makes a photo link, sends a test photo through it
-signed out, removes it and switches the link off. Whatever a step changed is
-put back in its `finally`, even when the step fails.
+signed out, removes it and switches the link off; `posts-card` reads the
+photo link card at desktop and phone width and follows its link; `two-days`
+adds Friday as a second post day, reads the plan, takes it away and checks
+the plan, the weeks and the next photo day are as they were. Whatever a step
+changed is put back in its `finally`, even when the step fails.
 
 - "View their workspace" and "Back to admin" are FORMS that post and then
   redirect. Click one and navigate straight away and the post is cancelled:
@@ -3593,3 +3596,12 @@ Found, and fixed (platform, same day):
   added went up on the very next post day, days after the last one. A day
   already set is kept and moved onto the new plan; only `runPhotoSchedule`
   clears it, on the day, when nothing has arrived.
+
+Both confirmed on the live site after platform `4018e77` deployed: the card
+shows the warning on the macaws.ai listing and its link lands on the
+Subscription card, with no sideways scroll at 390px; and adding Friday then
+taking it away left the plan, all eight weeks and the 29 Dec photo day exactly
+as they were. With Friday on, the page read "A post every Tuesday and Friday
+at about 9am, with a photo on the Tuesday one every two weeks" and laid out 16
+post days. The photo upload through the link is still untested end to end: it
+needs a client that pays or is billed directly.
