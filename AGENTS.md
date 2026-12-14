@@ -3554,3 +3554,42 @@ takes the pictures through puppeteer-core.
   `stack` the same way if it marks its cells.
 - Confirmed on the live site after the deploy, at 390px and at desktop width,
   on both pages (`ONLY=client` and `ONLY=clients` with `live-0054.mjs`).
+
+## Real tests on the macaws.ai workspace, and what they found (2026-12-14)
+
+`C:\Python\tools\playwright\real-tests.mjs` drives the live site as the
+platform admin, inside one agency's workspace, a step at a time:
+`STEP=<step> [AGENCY=<regex>] [BUSINESS=<regex>] node real-tests.mjs <out dir>`.
+`recon` and `who-pays` only read; `leave` ends an admin view left open;
+`test-email` sends one email to the signed-in address (refused unless it ends
+@macaws.ai); `upload-link` makes a photo link, sends a test photo through it
+signed out, removes it and switches the link off. Whatever a step changed is
+put back in its `finally`, even when the step fails.
+
+- "View their workspace" and "Back to admin" are FORMS that post and then
+  redirect. Click one and navigate straight away and the post is cancelled:
+  the saved session sat inside macaws.ai's workspace for a day without anybody
+  noticing. Wait for the redirect (`waitForURL`), then check the banner's words.
+- A second browser opened in a step and not closed on an error keeps node
+  alive after the script has finished, and piping it through `tail` hides
+  everything until it exits. Close it in `finally`; write to a log file.
+- The public upload route refuses a headless browser's user agent (that is
+  the bot guard working); a test sends as an ordinary phone browser.
+- The Gmail connector here is NOT chao@macaws.ai, so a test email's arrival
+  has to be checked by hand. What the platform can prove is the CRM's answer
+  and the "Sent lately" row.
+
+Found, and fixed (platform, same day):
+- THE PHOTO LINK CARD NOW SAYS WHEN THE LINK WILL REFUSE. For a client with no
+  subscription (every macaws.ai client), the send page answers "This link is
+  not taking photos just now", but the card said "Here is the link. Send it
+  however suits them". Both posts pages now ask `clientPaidUp`, the send
+  page's own question, and the card shows "Not taking photos yet" above the
+  button with a link to the client's `#subscription` card; the action's answer
+  is `linkMadeLine`. The link can still be made, for an onboarding email
+  before they pay.
+- A PLAN CHANGE NO LONGER CLEARS THE NEXT PHOTO DAY. `replan` set
+  `next_photo_at` to null whenever no photo was waiting, so the next photo
+  added went up on the very next post day, days after the last one. A day
+  already set is kept and moved onto the new plan; only `runPhotoSchedule`
+  clears it, on the day, when nothing has arrived.
