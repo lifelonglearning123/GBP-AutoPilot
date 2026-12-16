@@ -3833,3 +3833,43 @@ migration 0055.
   tab from the real components with made-up data (scenarios agency, auto,
   autoclient, managed, client, fresh, photos, published, agencysettings),
   built by `prev11/build.cjs`, photographed by `prev12/shots.cjs`.
+
+## An email before each post goes out (2026-12-16)
+
+Plan section 5.3 of `platform/docs/POSTS_TAB_PLAN.md`, platform commit
+`ee8bcb6`. About two days before a post's day the client's people are emailed
+its words and its day, with one way to stop it. Most owners have no login, so
+this is the only way "Send them for me" stays something they can say no to.
+
+- `heads-up-rules.ts` (pure, pinned) and `heads-up.ts`. Sent when the day is
+  more than `TOO_LATE_HOURS` (3) and at most `HEADS_UP_HOURS` (48) away, from
+  the hourly `/api/cron/gbp-due`, after `publishWhatIsDue`. Three kinds:
+  `stop` (goes by itself; "Stop this post"), `approve` (waits; "Read it and
+  approve"), `info` (the agency runs the profile; no button, "tell <agency>
+  before then"). None for CRM posts, for a post somebody stopped on a business
+  that sends by itself, or for one waiting on an agency that runs the profile.
+- ONCE PER POST AND DAY: the claim is a `gbp_alerts` row, kind
+  `post heads-up`, ref `<post id>:<day to the minute>`, inserted with
+  `seenAt: now()` so it never shows among open alerts. A post moved to another
+  day is a new ref and is told again.
+- WHO: `emailRecipients(..., "heads_up", { agencyCopy: false })`, the client's
+  people only, never the agency's inbox; `requireAgency`, so an agency without
+  its own GoHighLevel sends nothing; paid-up clients only; the switch
+  `clientEmails.headsUp`, on unless switched off (Settings, "Before each post
+  goes out"; `SWITCH_FIELD` maps each switchable kind to its form field).
+- THE LINK (`post-link.ts`) is a stateless HMAC pass naming one post and its
+  agency, keyed `post-link:` + SECRETS_KEY, good until the day after the
+  post's day. `/post/<token>` is public (`PUBLIC_PATHS`) and answers only on
+  the agency's own address. OPENING IT DOES NOTHING: mail scanners open every
+  link. Its one button posts back, and `actOnPostLink` re-reads the post and
+  acts only if the page would offer that verb NOW. A stop sets `heldAt` and the
+  page then says "This post is stopped" and offers "Approve it", so a slip is
+  one more press. Both are in the audit log (`post.stopped_from_email`,
+  `post.approved_from_email`) and the job log.
+- `simpleEmail` takes `after`: paragraphs drawn UNDER the button. The photo
+  link goes there, so it never stands between the reader and the one action.
+- The fallback link under EVERY email button lacked `word-break`, so any email
+  with a long link (signed links are long) scrolled sideways on a phone. Fixed
+  in the shared layout.
+- Not built: telling the agency when an owner stops a post (it shows on the
+  post and in the logs), and making a photo link where none exists.
