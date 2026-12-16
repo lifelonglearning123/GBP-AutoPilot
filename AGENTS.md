@@ -3873,3 +3873,27 @@ this is the only way "Send them for me" stays something they can say no to.
   in the shared layout.
 - Not built: telling the agency when an owner stops a post (it shows on the
   post and in the logs), and making a photo link where none exists.
+
+## The agency is told when an owner stops a post (2026-12-16)
+
+Platform commit `b62e78f`. The owner's page said "<agency> can see that you
+stopped it" while the agency saw it only if it happened to open that post.
+
+- `tellAgencyOfStop` (heads-up.ts), called from `actOnPostLink` on a stop
+  only, AFTER the post is stopped, inside a try: telling the agency can never
+  fail the owner's answer. It opens a `gbp_alerts` row, kind
+  `POST_STOPPED_KIND` ("post stopped"), ref the post's id, born UNSEEN
+  (unlike the heads-up claim, which is born seen). The row is the claim: two
+  presses are one email; stop, approve, stop again reopens it and emails again.
+- The email is kind `post_stopped`, to the support inbox, always on, never to
+  a client. It says what was stopped and guesses no reason: the owner's email
+  has no box for one. No support email set: Today and the post still show it.
+- `setApproved(..., true)` marks the alert seen, whoever approves.
+- Today's row ("A client stopped a post from their email") is read THROUGH
+  THE POST (alert joined to a draft, held, unapproved post no more than
+  `STOP_SHOWN_DAYS` 7 past its day), so a post deleted or sent by hand drops
+  off without anybody ticking anything.
+- `QueuedPost.byOwner` and `ownerStopLine` (queue-rules.ts): the row's pill
+  reads "Stopped by the owner" and the open post says so, whichever way the
+  business sends. A client sees the same words about their own stop.
+- A stopped post already counted as "waiting" on the Clients list; unchanged.
