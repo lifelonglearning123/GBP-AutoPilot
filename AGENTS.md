@@ -3790,3 +3790,46 @@ bar", "colindale"), at desktop width and as a phone:
   listing, the postcode is safest> node free-check-rerun.mjs <out dir>`. It
   runs once at desktop width (a full check, about 7 search credits) and once
   as a phone (answered from the check's cache), and photographs both.
+
+
+## Posts go out without a yes, and the Posts tab is one list (2026-12-16)
+
+The plan is `platform/docs/POSTS_TAB_PLAN.md`; Chao approved its six
+decisions on 2026-12-16 ("yes to all six"). Built so far: Phase 1 (the
+layout) and section 5.2 (sending without a yes). Platform commit `dbeb681`,
+migration 0055.
+
+- TWO SETTINGS, per business: "Send them for me" or "Ask me first"
+  (`SEND_CHOICES`). `gbp_profiles.post_send` is the business's own choice,
+  null follows `agencies.post_send` (default `auto`). `sendModeOf` reads it,
+  and anything unreadable is `ask`: a missing value must never start sending
+  posts nobody has read.
+- EXISTING BUSINESSES WERE NOT SWITCHED. Migration 0055 set every business
+  that existed to `ask`; only a business added from then on follows the
+  agency's default. An agency owner sets the default on `/agency/settings`
+  ("How posts go out"), with a tick box that sets every business (`post_send`
+  to null).
+- THREE KINDS OF POST ALWAYS WAIT for a person: one written less than
+  `AUTO_LEAD_DAYS` (3) before its day, one written from the CRM, and one
+  somebody stopped (`gbp_posts.held_at`, set by "Don't send this one",
+  cleared by Approve). Editing a post does NOT stop it; editing a refused one
+  does, because new words on a refused post are a new decision.
+- ONE RULE, TWICE: `unasked` / `goesByItself` in queue-rules.ts (the page,
+  the header, the reminder, `nextSend`), and `unaskedSql` in `send-sql.ts`
+  for queries across businesses (`publishDue`, `due.ts`, `waitingCounts`,
+  Today). `send-sql.ts` is its own leaf because `data/gbp.ts` needs it and
+  `queue.ts` imports from `data/gbp.ts`. Change one, change the other.
+- `publishPost` refuses `{ auto: true }` on a stopped post, after the CRM
+  guard, so a future caller cannot skip the stop.
+- A post's `goes` is worked out once in `queueFor` and every surface uses it;
+  never re-derive "approved" from `approvedAt` on the page.
+- No paid-up gate on sending: sending costs nothing, and an approved post
+  already went out whether or not the client had paid.
+- NOT BUILT, said on the plan: Pause (choose "Ask me first" for a holiday),
+  the weekly heads-up email with a "Stop this post" link (most owners have no
+  login, so this is the next thing to build), posts that write themselves
+  (Phase 2), the four-week horizon, "Take it down".
+- Preview without a session: the scratchpad's `prev12/entry.tsx` draws the
+  tab from the real components with made-up data (scenarios agency, auto,
+  autoclient, managed, client, fresh, photos, published, agencysettings),
+  built by `prev11/build.cjs`, photographed by `prev12/shots.cjs`.
