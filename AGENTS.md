@@ -3897,3 +3897,49 @@ stopped it" while the agency saw it only if it happened to open that post.
   reads "Stopped by the owner" and the open post says so, whichever way the
   business sends. A client sees the same words about their own stop.
 - A stopped post already counted as "waiting" on the Clients list; unchanged.
+
+## Posts write themselves (2026-12-16)
+
+Phase 2 of `platform/docs/POSTS_TAB_PLAN.md`, platform commit `9a2e07c`,
+migration 0056 (`gbp_photo_queue.caption_tried_at`, `gbp_posts.edited_at`,
+`gbp_profiles.post_write_fault`, additive). Built on my own judgement after
+"build posts that write themselves"; the decisions below were not put to
+Chao separately.
+
+- WHO: `writesItself({ linked, paid, canWrite })` in queue-rules.ts, plus the
+  agency not `suspended`/`platform_unpaid` (`writtenFor` in write-ahead.ts).
+  Paid means `clientPaidUp`, which includes "billed directly". On 16 Dec that
+  was 6 of 12 connected businesses, all on "Ask me first". The other six,
+  macaws.ai's own clients among them, keep "Write one" / "Write the N missing
+  posts", and the agency's Posts tab says why (`notWrittenWhy`) with a link to
+  the client's `#subscription`. The portal never shows that line.
+- `/api/cron/gbp-write` at `22 * * * *`, `maxDuration` 300, CRON_SECRET.
+  `keepWritten`: one post a business a sweep, nearest unwritten day first; a
+  business with nothing ahead gets `FIRST_POSTS` 4; 20 businesses and
+  `WRITE_BUDGET_MS` before a new business is started; nothing new at all after
+  `SWEEP_STOP_MS` (240 s), and running out of time is not a failure. Then
+  `finishCaptions`: photos the writer was never shown (`caption_tried_at`
+  null), 10 minutes after upload, 5 businesses a sweep. A newly linked
+  business gets its first posts from its first look (`firstPosts`).
+- IT FILLS ONLY `openSlots`: a week whose post went out early, or one somebody
+  deleted, is never refilled by itself; the row says so and keeps its button.
+- FAILURE: `post_write_fault` on the profile rests it `REWRITE_AFTER_HOURS` 6.
+  Two running (`UNWRITTEN_RUNS`) with the day within `UNWRITTEN_DAYS` 7 open a
+  `UNWRITTEN_KIND` alert, once a week, and email the support inbox (kind
+  `posts_unwritten`); Today has the row. A post written clears both. Only
+  `sayableWhy` reasons (`AllowanceExceeded`, `PostRefused`) reach a page; the
+  rest stays in the job log, because an error's message can name a supplier.
+- "Write it again" (`rewritePost`) writes in place, told the old words and to
+  write a different post. It CLEARS the approval: under "Ask me first" it
+  needs a yes again; a refused post comes back stopped. A post somebody edited
+  (`edited_at`, set only when the words really change) is never written over.
+  "Use it in the post for <day>" after a saved note picks its post on the
+  server (`notesTarget`).
+- The writer is told the month the post GOES OUT (`monthFor`), not today's.
+- `HORIZON_WEEKS` is 4; posts already written for weeks 5-8 sit under Later.
+  "Running low" (`content_low`) is retired; "gone quiet" stays.
+- Nothing here sends. A written post goes out or waits by the business's own
+  setting, and a CRM post still never sends itself.
+- Seen live after the deploy at 1440 and 390 px (TradeWorthy, macaws.ai): no
+  sideways scroll, the reason line and its link show on unpaid businesses.
+  Not yet seen: a real sweep, a fault row, the alert email.
