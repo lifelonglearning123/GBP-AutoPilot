@@ -3943,3 +3943,106 @@ Chao separately.
 - Seen live after the deploy at 1440 and 390 px (TradeWorthy, macaws.ai): no
   sideways scroll, the reason line and its link show on unpaid businesses.
   Not yet seen: a real sweep, a fault row, the alert email.
+
+## Services counted whole, reviews once, categories in British names (2026-12-18)
+
+From TradeWorthy's bug list (the CSV in this folder, rows 6, 13 and 14).
+Platform commit `8ee8aa9`, migration 0057.
+
+### Services
+
+Google's preset services (`structuredServiceItem`) carry a `serviceTypeId`
+and NO name; the name lives in Google's category list. The audit read the
+description and counted GoPro Roofing's 21 different services as 9. Approving
+a services draft then kept the presets, REPLACED every typed service with the
+draft, and checked nothing against the presets: GoPro went from 16 to 27
+entries, six of them repeats.
+
+- `details-rules.ts` (leaf, browser-safe): `serviceTypeNames(categories)` is
+  the id -> name map, read from `serviceTypes` on the stored categories;
+  `serviceLabel` names any item; `serviceFold` is the ONE sameness rule (case,
+  punctuation, "&" as "and", plurals); `serviceCount` and `repeatedServices`
+  use it. `serviceKey` is byte-identical to before: it is never built from
+  Google's name, so a tab open across the deploy cannot drop a service.
+- Approving a services draft MERGES (`mergeServiceDraft`): everything on the
+  profile stays, presets included, and only what is missing is added. A draft
+  holds additions only. One whose every name is already there throws
+  `NothingToAdd` and the draft is set `rejected`; the card offers only Dismiss
+  and says why. This is the categories rule from 2026-09-22 applied to
+  services: a draft never removes.
+- The card shows "On Google now" beside "To add" and names what was left out
+  as already on the profile. The editor marks services listed twice (amber
+  chips), offers "Remove the N repeats" (marks them removed with Undo;
+  nothing is sent until Save), and refuses a typed name whose fold is already
+  listed, naming the one it matches.
+- Not changed: the post, reply, caption and keyword writers still read only
+  the services the owner typed.
+
+### Reviews counted once
+
+A business added by hand reads reviews off its public listing (Maps ids);
+connected later, Google's reviews arrive with API ids. Nothing tied the two,
+so every review was held twice: the count, the reply rate and the 90-day pace
+were all wrong.
+
+- `gbp_reviews.origin`: `google` (`REVIEW_FROM_GOOGLE`, the default) or
+  `listing` (`REVIEW_FROM_LISTING`). Every API id held begins `AbFvOq` (701 of
+  701 on 2026-12-18; none of 319 listing rows), which is how the migration
+  backfilled it. Do not rely on that prefix in code: the column is the rule.
+- `syncReviewsFor` deletes the listing copies after a Google read that brought
+  at least one review; a read that threw or came back empty keeps them, since
+  they may be all there is. The job log says how many went.
+- Migration 0057 deleted the 75 leftover copies on 5 connected businesses
+  (High Top 20, Oliver Signs 20, London waste clearance 15, R & B 12, GoPro 8),
+  none with a draft reply or an alert, only where Google's own were held.
+
+### Categories as Google in Britain names them
+
+Google answers a location in the language the profile was made in, and 9 of
+the 12 connected profiles are held as plain `en`: `roofing_contractor` is
+"Roofing contractor" there and "Roofing Service" in `en-GB`; `hair_salon` is
+"Hair salon" / "Hairdresser". A location read cannot be asked in another
+language, so the page, the audit and the drafts named the business's own
+categories in American English.
+
+- `category-rules.ts` (leaf): `listLanguage` (English in GB is `en-GB`,
+  whatever variant the profile holds), `relabelCategories` (by id, keeps
+  anything it cannot name as Google sent it).
+- `localCategories` (categories.ts) renames on the way IN, through
+  `fieldsFor` in sync.ts: adopting, the matched branch of "Find my listings",
+  the daily read-back (`google-edits.ts`) and claiming from the waiting list.
+  `raw` is NEVER relabelled: it is what is sent back to Google and compared.
+  It also asks Google's list for `serviceTypes`, which is where preset service
+  names come from, and caches the Maps-language names too (one free
+  `categories:batchGet`, 30 days).
+- `gbp_categories` is keyed `(name, region, language)` and holds
+  `service_types` and `detail_at`. Name -> id lookups match in ANY language.
+  Rows from before 0057 are filed under `en` though some hold a British name;
+  harmless (a name is only used to find an id) and corrected when next read.
+- RIVALS' CATEGORIES COME OFF MAPS IN `en`. Compared by name, a roofer filed
+  as "Roofing Service" would have been told the three above use "Roofing
+  contractor" and it does not. `categoryAliases(profile)` gives every name the
+  cache holds for the business's own categories, and `findGaps` and
+  `whatYouCanChange` take it as `alsoNamed`. Anything new that compares a
+  business's categories with a rival's needs the same.
+- Not changed: a hand-added business's categories are the names read off
+  Maps.
+
+### Audit wording
+
+The review-pace line said "about one a week keeps a profile looking active" as
+if it were Google's rule; it now says 12 in 90 days is where THIS check gives
+full marks. The posts line said posts drop off after 7 days; Google keeps them
+and shows the newest first, and the line now says so. Google publishes no
+review rate and no post expiry; a sentence must not invent one.
+
+### At the deploy
+
+- Between the migration and the new code going live, the old code's category
+  upsert names a key that no longer exists, so a category search can fail for
+  the minutes of the build.
+- Each connected profile's categories are renamed at its next read (the daily
+  round, or "Find my listings"). A changed primary name also changes the seed
+  for the search-demand figure and newly suggested searches.
+- GoPro's repeats are not removed by the deploy: the agency presses "Remove
+  the N repeats" and saves.
