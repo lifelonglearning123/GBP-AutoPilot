@@ -4232,9 +4232,10 @@ later the live Today page measured 847px of content in an 820px window.
 - The names are `sm:line-clamp-1` now: they may wrap, so they ask for no more
   than their `min-w-[12rem]`, and still show one line with an ellipsis. verify
   holds the names line to never being `truncate` or nowrap.
-- `main` still has no `min-w-0`. Any one-line nowrap text in a row that does
-  not wrap can do this again on any agency or portal page; clamp it, or give
-  it `contain: inline-size`.
+- `main` had no `min-w-0` when this was written (it has since the afternoon
+  of the same day, see "A page cannot be made wider than the window" below).
+  A one-line nowrap text can no longer widen the page, but it still sets the
+  narrowest its own row can be; clamp it, or give it `contain: inline-size`.
 - NO PREVIEW SHOWED IT, because none had the sidebar: in a plain block the
   minimum width of the contents changes nothing. `prev17` in the scratchpad
   now takes `shell-<scenario>` (the page's own shell around the scene) and has
@@ -4362,9 +4363,9 @@ below were taken while building and not put to Chao separately.
   this commit: the Overview and Google profile tabs, untouched today, measure
   the same. The tab strip is `min-w-max` (about 755px of tabs), and `main` in
   `shell.tsx` has no `min-w-0`, so the strip sets the narrowest the page can
-  be. It is the trap recorded for Today earlier the same day. NOT FIXED. The
-  fix is `min-w-0` on `main`; it touches every page, so it wants its own look
-  from 768 to 1024px on both sides.
+  be. It is the trap recorded for Today earlier the same day. FIXED later the
+  same day: see "A page cannot be made wider than the window by what is on
+  it" below, which also says why `min-w-0` alone was not enough.
 - `voice-live.mjs <out dir>` in `C:\Python\tools\playwright` does the look
   again, read only. `VIEW_AS=<part of an agency's name>` goes through the
   admin's "View their workspace" for the owner's Settings and presses "Back
@@ -4372,3 +4373,77 @@ below were taken while building and not put to Chao separately.
 - In a preview, `PostQueue` must sit inside `.views-panel`: the queue's phone
   rules are a container query on that wrapper, and without it the phone
   picture is not the real page.
+
+## A page cannot be made wider than the window by what is on it (2026-12-18)
+
+Platform commits `cfa74e8` and `bdcfe3a`. No migration. Every tab of a
+business page scrolled sideways from 768 to about 997px (1075 where the row
+of tabs is longer), found by the live check of the voice cards the same day.
+
+- THE CAUSE. `BusinessTabs` is about 700 to 755px of links that may not wrap
+  (`min-w-max`) inside a row that scrolls. `main` in `shell.tsx` was `flex-1`
+  with no `min-w-0`, and a flex child cannot get narrower than its contents
+  unless told it may, so the row of tabs set the width of the whole page.
+- ONE CLASS WAS NOT ENOUGH. `min-w-0` alone was tried first on the LIVE pages,
+  as CSS added in my own browser (`page.addStyleTag`; nothing is sent to the
+  site). The sideways scroll went everywhere but the Client report tab, and
+  something worse showed: at 768px the column beside the 240px menu is 448px
+  wide, while every layout that switches on the WINDOW (`md:`, a media query
+  at 768) believes it has a tablet's room. Four figure tiles squeezed into it,
+  the score ruler's labels broke a letter a line, and a `part` head on the
+  Google profile tab ran over its own summary.
+- SO THE MENU SITS BESIDE THE PAGE ONLY FROM 1024px (`lg`). Below that it is
+  the bar across the top a phone already has. `shell.tsx`: the root is
+  `lg:flex`, the aside `lg:w-60 lg:shrink-0 lg:min-h-screen lg:border-r`, its
+  links `lg:flex-col`, and `main` is `min-w-0 flex-1`. `Shell` is shared by
+  the admin console, the agency console and the client portal, so all three
+  changed together.
+- `TabStrip` (`src/components/tab-strip.tsx`, a client leaf that imports only
+  React) draws the row and moves it so the open tab is in view: as the page
+  arrives, when the tab changes, and whenever the row itself changes width (a
+  `ResizeObserver` on the row). It sets the row's `scrollLeft` and never calls
+  `scrollIntoView`, which moves the page as well. Scrolling the row by hand
+  changes no width, so somebody looking along the tabs is left alone.
+  `BusinessTabs` is still a server component.
+- THE SECOND COMMIT CAME FROM THE LIVE CHECK. The measuring script loads each
+  page 1440px wide and then narrows the window, and after the first deploy the
+  last tab, Client report, sat off the edge of its row at 768, 820 and 1024px.
+  The preview had loaded each width fresh and could not see it. That is a
+  tablet turned upright. A check that only ever loads at the width it measures
+  misses everything that depends on the width CHANGING.
+- verify, "The page cannot be made wider than the window by what is on it":
+  `main` keeps `min-w-0`; the shell switches at `lg` and nowhere at `md`; the
+  tabs go through `TabStrip`, which watches the row, stops watching when it
+  goes, and has no listener on the window. 730 checks.
+- This supersedes "`main` still has no `min-w-0`" in the bank holiday notes. A
+  line that may not wrap can no longer widen the PAGE. It still sets the
+  narrowest its own flex or grid parents can be, so clamp it where it sits in
+  a row that must shrink.
+- LEFT, and said to Chao:
+  - Below 1024px the bar across the top is about 210px tall (253 with the
+    workspace box): brand, the links in one row, then the email, the role and
+    Account / Sign out. No compact tablet header was built.
+  - Two blemishes that were there before and still are, at tablet and small
+    laptop widths (seen at 768 and 1024px): the "vs the 28 days before" pills
+    in the figure tiles wrap to two lines, and "Posts & photos" under the
+    score ruler breaks inside a word.
+    The fix is to size `.kpi-grid` and the ruler by their OWN width (container
+    queries), as the tables of businesses already are. verify pins the ruler
+    to contain `md:hidden`, so that check changes with it.
+  - The portal could not be looked at (no client session). It uses the same
+    `Shell` and `BusinessTabs`.
+- SEEN. Preview with the page's real `Shell` and `BusinessTabs` around a scene
+  (`prev19` in the scratchpad, `shell-shots.cjs`; `FROM=1440` opens wide and
+  then narrows): twelve widths from 320 to 1440px, no sideways scroll, the
+  menu beside the page from 1024 and on top below it, the open tab in view,
+  the page itself never scrolled. Live, read only, after each deploy: fifteen
+  agency pages (the five in the menu, a client's page and all nine tabs of one
+  business) at 768, 820, 900, 1000, 1024 and 1100px, none with sideways
+  scroll, and after `bdcfe3a` the open tab in view on every one.
+- `shell-fix-sim.mjs <out dir>` in `C:\Python\tools\playwright` does the live
+  look again, read only. `FIX=0` measures the pages as they are; without it
+  the script adds `min-w-0` in its own browser, and `MODE=top` also moves the
+  menu on top, which is how the layout was tried before it was written.
+  `WIDTHS=`, `SHOTS=` and `BUSINESS=<part of a name>` choose what is measured.
+- The preview kit needs one more stub for the real `Shell`:
+  `@/lib/auth/actions` (it exports the workspace switch, a server action).
