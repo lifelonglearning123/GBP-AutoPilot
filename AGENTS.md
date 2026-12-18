@@ -4057,3 +4057,106 @@ Services section names all 21 (it said 9), typing "roof repairs, Attic
 Ventilation" is refused on the screen naming the match with no save offered,
 no sideways scroll; the database holds no listing copy on any connected
 business (701 from Google, 244 on hand-added ones) and the new key and columns.
+
+## Bank holidays: one answer, added to holiday hours, saved by a person (2026-12-18)
+
+From TradeWorthy's bug list (row 21). Platform commit `8d600c6`, migration
+0058 (`gbp_profiles.bank_holidays`, one added jsonb column).
+
+- WHAT IT IS. The Holiday hours part of the Google profile tab, both sides,
+  has a "Bank holidays" block: one question ("What do you do on a bank
+  holiday?": Closed, Open as usual, Open different hours), one button that
+  puts every bank holiday in the next 12 months (`BANK_MONTHS`) into the list
+  as rows marked "added, not saved yet", and the tab's ONE Save. Nothing
+  reaches Google before that Save. The answer is kept for next time only
+  after Google has taken the dates, inside the "holiday hours" part of
+  `saveBasics`, and never on a dry run.
+- NO AUTOMATIC WRITES AND NO AGENCY-WIDE DEFAULT, decided while building. A
+  default applied by itself could mark an open business closed on Google
+  over Christmas. verify holds an allow-list of the six files that may
+  import the bank holiday files, so no scheduled job can start using them
+  without the check failing. It matches IMPORTS: a first cut matched the
+  text and tripped on the help entry's own id.
+- `bank-holiday-rules.ts` is the pure leaf, pinned. `bank-holidays.ts` reads
+  GOV.UK's list (`https://www.gov.uk/bank-holidays.json`: one public GET,
+  nothing about a business sent, 2.5 s, held a day in memory) and falls back
+  to a built-in copy (to the end of 2029) when it cannot be reached, is the
+  wrong shape, or no longer covers today. It never throws.
+- THE RULES. The list is England and Wales, Scotland or Northern Ireland,
+  picked from the postcode (`nationOf`; none means England and Wales) and
+  changeable on the block. A holiday moved to a weekday offers BOTH days,
+  only for Christmas Day, Boxing Day, New Year's Day and 2nd January. A date
+  that already has hours is never changed. A bank holiday never opens a
+  weekday the business is usually shut: it goes in as closed, and the block
+  says so. "Open as usual" copies that weekday's hours; a weekday with two
+  sets of hours cannot be held by one holiday, so it is left out and named,
+  and Google goes on showing the usual hours for it.
+- THE SECTION OPENS ITSELF, with the reason, when a bank holiday is 30 days
+  away or less (`BANK_SOON_DAYS`) with no hours set. `waitingOn` leaves out
+  the days "open as usual" cannot copy, or the notice could never be cleared.
+- WHAT GOOGLE'S HELP SAYS (support.google.com/business/answer/6303076): "It's
+  a good idea to confirm your hours for official holidays, even if they're
+  the same as your regular hours." It does NOT say customers are warned that
+  hours "might differ". That sentence was planned for the page, dropped when
+  the help page was read, and a check forbids it. Read the page before
+  quoting Google.
+- Proved with `validateOnly` on the macaws.ai listing, changing nothing:
+  closed, as usual, different hours, Scotland's list, a close after midnight
+  and a day open all 24 hours were all accepted, and the listing's special
+  hours read the same before and after. `saveBasics` writes its "profile
+  saved" job-log row even on a dry run, so a dry run that must leave no trace
+  calls `patchLocation` with `validateOnly` directly.
+- The rendered check changed three things: the remove cross wrapped onto its
+  own line under every date on a phone (each row now has a head line with
+  the cross beside it); the save bar's words were squeezed beside its button
+  (`SaveBar`'s words have a minimum width, so the button drops under them,
+  for every editor on the tab); and every row shows its weekday, which is
+  what explains Boxing Day having two rows.
+- Left out, and said: Christmas Eve and New Year's Eve are not bank holidays
+  ("Add a date" covers them, and the help answer says so); no nudge on Today
+  or the Clients list; no way to apply an answer across many clients; a
+  client whose agency runs the profile sees no change (`ProfileAsShown` is
+  untouched).
+- Help: "How do I set my hours for bank holidays?" (`bank-holidays`).
+
+### The live check, and the fault it found
+
+Seen live after the deploy on four businesses in three agencies, at 1440 and
+390 px, with `bank-live.mjs` (below): no sideways scroll, no text under 12px,
+nothing under 24px tall, the cross beside each row's first line.
+
+- Three with no dates set (macaws.ai, STEMEX, GoPro Roofing): the section
+  opened itself with "Christmas Day is in 7 days, and 3 more soon after: no
+  hours set", and Add put nine rows in. STEMEX holds five special dates on
+  Google, all from October 2024: `upcoming` drops them, so "None set" is right.
+- Oliver Signs already had Christmas to New Year closed on Google. The
+  section stayed shut ("8 coming up"), the block said "5 have no hours set
+  yet", Add put in exactly those five, and the eight existing dates were
+  untouched. On 18 Dec it was the ONLY one of the twelve connected
+  businesses with this Christmas set.
+- THE FAULT: a business open 24 hours. GoPro's week is midnight to midnight,
+  so "Open as usual" filled nine rows whose two time boxes both read 00:00,
+  and the save bar said "Fri 25 Dec: 00:00 to 00:00". What goes to Google is
+  right (00:00 to 24:00 the same day, accepted in a dry run), but printed
+  like that it is a business that never opens: the Hightop fault of
+  2026-11-22, in a place that fix did not reach. The preview's made-up
+  businesses all kept office hours, so only a real listing showed it.
+- THE FIX (prepared and checked the same day; see the commit after `8d600c6`
+  for whether it is live): `isAllDay` in details-rules.ts is the one test;
+  `holidayLine` says "open 24 hours"; a holiday row has an "Open 24 hours"
+  tick and no time boxes while it is ticked. The tick is drawn only on a day
+  that is open all hours, or for a business whose usual week has such a day.
+  On every row it cost every business a third line per row on a phone.
+- A preview needs a scenario for each SHAPE of real data, not only each
+  state of the feature. The 24-hour week, the hidden address and the
+  two-part day are the three shapes that have each caught this form out.
+
+### Tools
+
+- `C:\Python\tools\playwright\bank-live.mjs`: `AGENCY=<regex>
+  PROFILES=<id>[,<id>] [HELP=1] node bank-live.mjs <out dir>`. Read only: it
+  presses an answer and the Add button, which only change the page, takes
+  pictures, and reloads. It never presses Save.
+- Until a migration is applied, a whole-row `db.select().from(table)` fails
+  on this PC, because the schema names a column production does not have
+  yet. Select named columns with raw SQL for anything run before the deploy.
