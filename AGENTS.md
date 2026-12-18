@@ -4423,13 +4423,10 @@ of tabs is longer), found by the live check of the voice cards the same day.
   - Below 1024px the bar across the top is about 210px tall (253 with the
     workspace box): brand, the links in one row, then the email, the role and
     Account / Sign out. No compact tablet header was built.
-  - Two blemishes that were there before and still are, at tablet and small
-    laptop widths (seen at 768 and 1024px): the "vs the 28 days before" pills
-    in the figure tiles wrap to two lines, and "Posts & photos" under the
-    score ruler breaks inside a word.
-    The fix is to size `.kpi-grid` and the ruler by their OWN width (container
-    queries), as the tables of businesses already are. verify pins the ruler
-    to contain `md:hidden`, so that check changes with it.
+  - Two blemishes at tablet and small laptop widths (the "vs the 28 days
+    before" pills wrapping to two lines, "Posts & photos" under the score
+    ruler breaking inside a word) were FIXED the same day: see "The figure
+    tiles and the score ruler are sized by their own width" below.
   - The portal could not be looked at (no client session). It uses the same
     `Shell` and `BusinessTabs`.
 - SEEN. Preview with the page's real `Shell` and `BusinessTabs` around a scene
@@ -4447,3 +4444,79 @@ of tabs is longer), found by the live check of the voice cards the same day.
   `WIDTHS=`, `SHOTS=` and `BUSINESS=<part of a name>` choose what is measured.
 - The preview kit needs one more stub for the real `Shell`:
   `@/lib/auth/actions` (it exports the workspace switch, a server action).
+
+## The figure tiles and the score ruler are sized by their own width (2026-12-18)
+
+Platform commit `e0123b4`. No migration. The two blemishes the tablet-width
+fix left: the "vs the 28 days before" pills in the figure tiles wrapped onto
+two lines and became ovals, and "Posts & photos" under the score ruler broke
+inside a word.
+
+- THE CAUSE WAS THE SAME FOR BOTH. Each switched on the WINDOW (`md:`, and a
+  media query at 639px), and the window says nothing about the room a tile or
+  the ruler has: four tiles across are 163px each in a 768px window, 167 at
+  1024, 231 at 1280 and 247 from 1344. Both are containers now, as the tables
+  of businesses already were.
+- A CONTAINER QUERY MEASURES THE CONTENT BOX, inside the padding and border.
+  The first tile threshold (15rem) hid the long pill even on the widest page,
+  where a tile is 247px across and 209px inside. It is 12.5rem: 200px of room
+  for words, a tile about 238px across.
+- TILES. `.kpi { container: kpi / inline-size; }` and
+  `@container kpi (max-width: 12.5rem)` swap `.delta-vs` for `.delta-short`.
+  `DeltaPill` gives every pill both forms: "no comparison" for "no earlier
+  figures to compare", "no change" for "level with ...", and the arrow with
+  its percentage for a rise or a fall. The long form shows from a 1344px
+  window; at 1280 the pills are short, where they used to be long and
+  squeezed. The footnote under the chart still says what each change is
+  against. A plain pill written on a page (Today's "1 paying") has one form.
+- `.kpi-value { margin-top: auto; }` pushes the figure to the foot of its
+  tile, so figures side by side sit on one line when one tile's name takes two
+  lines. `.delta` has a radius of 11px, half the height of one line: a pill
+  that ever does wrap is a rounded box, not an oval.
+- RULER. `.ruler` is a container. The bar with the names under it
+  (`.ruler-bar`) is drawn from 56rem, or from 60rem when the thinnest area
+  reads "not checked" (`ruler-long`, set when the last group has no known
+  weight). Below that it is a row per area (`.ruler-rows`), two columns from
+  34rem and one on a phone. The thinnest column is 5 of the 100 points,
+  (width - 15) x 0.05: 44.8px in a 910px ruler, which holds "Posts &" over
+  "photos" and "5 of 5". No `sm:`, `md:` or `lg:` is left in `ScoreRuler`.
+- THE REPORT IS 760px WIDE, so the report tab, the shared report and the PDF
+  now show two columns of rows with every name whole, where they showed a bar
+  with a broken label.
+- `container-type` makes an element its own formatting context, so a container
+  cannot also be a subgrid. That is why the tiles do not line their rows up
+  through a subgrid and the figure is pushed down with a margin.
+- THE WORKSPACE FONT IS THE SYSTEM'S (Segoe UI on this PC), not DM Sans; only
+  the report and the sales pages load Sora and DM Sans. Text is a different
+  width on a Mac, so a threshold worked out from measured words needs slack.
+  verify holds the ruler's thresholds to the real area names and weights at
+  7px a character for a name and 6.5 for the points.
+- verify, "The figure tiles and the score ruler are measured by their own
+  width": the tile decides for itself, every pill has a short form of 13
+  characters or fewer and is never an oval, and the names go under the bar
+  only where the thinnest stretch can hold them. 733 checks.
+- SEEN. Preview with the real `Shell` (`prev19`, `fig-shots.cjs`): eleven
+  widths from 320 to 1536px, the long-ruler case, the report and its PDF.
+  Live, read only, after the deploy, on Today, one business's overview and its
+  report tab at nine widths from 390 to 1536px: every pill on one line, the
+  four customer figures level, the ruler a bar at 1280 and wider (thinnest
+  stretch 44.8px), two columns of rows from 768 to 1100, one column on a
+  phone, no word broken anywhere.
+- `tiles-live.mjs <out dir>` in `C:\Python\tools\playwright` does the live look
+  again, read only. `BUSINESS=<part of a name>`, `WIDTHS=`, `SHOTS=`,
+  `ONLY=today,overview,report`. It prints pills with their numbers masked, and
+  names what sticks out when a page scrolls sideways.
+- LEFT, and said to Chao:
+  - On Today, "Your clients paid you" has a second line under its pill. At 768
+    and 1024px, where that tile is narrowest (about 340px) and the line drops
+    under the pill, its figure sits a line higher than the two beside it. It
+    is level at 900, 1100 and from 1280.
+  - FOUND, NOT FIXED: the Client report tab scrolls sideways on a phone 406px
+    wide or less (407 in 390). It is the "Street by street" section: the card
+    under the map and its two figures are 366px wide. Not from this change:
+    the ruler there is 308px and the commit touches no `.rp-` rule.
+  - Two sentences still carry a dash the house style forbids: the headline
+    over the customer figures ("got in touch ... 33 in every 100") and the
+    line over every agency page ("Your own address is ...").
+  - The portal still could not be looked at (no client session). It draws the
+    same components.
