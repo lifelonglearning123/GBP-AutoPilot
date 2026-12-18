@@ -4274,3 +4274,101 @@ High Top are "Roofing Service", Ayur is "Beauty Salon" with "Hairdresser"
 and "Waxing Hair-Removal Service", STEMEX "Learning Centre". Preset service
 names are held for the primary category (GoPro 13, R & B 34, Ayur 31). The
 job log from 07:00 to 08:30 UTC had no errors.
+
+## Replies and posts: a tone, and words never to use (2026-12-18)
+
+From TradeWorthy's bug list (row 17). Platform commit `a602d80`, migration
+0059 (`agencies.voice`, `gbp_profiles.voice`, jsonb, additive). The decisions
+below were taken while building and not put to Chao separately.
+
+- WHAT IT IS. A business has a TONE (three fixed ones: `warm` "Warm and
+  plain", `formal`, `relaxed`) and a list of WORDS NEVER TO USE. The agency
+  sets a house style for all its businesses on `/agency/settings` ("House
+  style for replies and posts"); a business's own is on its Settings tab,
+  both sides. A business's tone REPLACES the agency's; its words ADD to the
+  agency's. A tone equal to the house tone is stored as null, so the business
+  goes on following the agency if the agency changes its mind.
+- No free-text voice box. A sentence nobody can check cannot be pinned, and
+  it is a way to hand the writers instructions. The unused `brand_voice`
+  column is left alone.
+- `voice-rules.ts` is the pure leaf, pinned; `voice.ts` reads and saves.
+  `voiceOf(agency.voice, profile.voice)` is the ONE answer, and anything
+  unreadable is the default tone and no words. "Warm and plain" is word for
+  word the sentence the writers were given before, so a business nobody has
+  set reads exactly as it did.
+- THE LIST IS HELD IN CODE, NOT ONLY IN THE PROMPT:
+  - Replies and posts: the rule in the prompt, `neverSlips` on what came
+    back, ONE rewrite naming the words, then a refusal naming the word
+    (`PostRefused` for a post, so a page may say why).
+  - Saving a word: waiting draft posts that use it are stopped (`heldAt`,
+    approval cleared). Posts written from the CRM are counted and left; they
+    never send themselves. Waiting reply drafts are only counted. Nothing is
+    rewritten, and the save's answer says how many of each.
+  - `editPost`: a person's own words are never refused. If they use a listed
+    word and the post is neither approved nor stopped, it is stopped.
+  - `publishPost({ auto: true })`: an unapproved post that uses a listed word
+    is stamped `heldAt` and `PostHeld` is thrown; `publishDue` counts it as
+    nothing sent. The rule lives there so a future caller cannot skip it.
+  - The queue page: `goesNow` is `goesByItself(p, mode)` AND (approved OR no
+    listed word), so the page never says "Goes out" about a post the guard
+    will stop.
+  - The hourly poll drafts an automatic reply again before posting one whose
+    kept draft uses a listed word.
+  - Captions: one that uses a word is left blank (the photo is already
+    stamped `captionTriedAt`, so the sweep does not keep asking). The
+    description draft is kept with a warning in its rationale; a service
+    named with a listed word is not offered.
+- MATCHING (`neverSlips`): whole words or phrases, any capitals, curly
+  apostrophes folded, a plural or possessive ending allowed. "cheap" stops
+  "Cheap" and not "cheaper". No lookbehind and no word-boundary escape: the
+  characters either side are tested by hand. Known limit: a listed "mis"
+  also stops "miss". `whyNot` refuses a word found in nearly every sentence
+  ("the"), under 2 or over 40 characters; 30 words a list.
+- WHO: the house style is the agency OWNER's (`saveHouseVoiceStateAction`,
+  which clears the tenant cache); a business's voice any agency user, or a
+  client with the `settings` need; a client whose agency runs the profile
+  reads `VoiceAsShown` and has nothing to press. "Set every business to this
+  tone as well" removes the `tone` key from every business's voice and keeps
+  its words.
+- WHERE IT SHOWS: the Reviews tab's `ReplyMode` says "How replies sound: ..."
+  with a link to `settings#voice`. A waiting reply, or an open post, that
+  uses a listed word carries an amber note (`neverReplyLine`,
+  `neverPostLine`) naming the word and what to do. In the open post that note
+  stands in for "this one was stopped"; an owner's stop still comes first.
+- Changing a tone rewrites nothing already written. Captions written before a
+  word was added are not re-checked. A hand-typed listed word on a business
+  that sends by itself is caught at the edit or at the publish guard, so the
+  heads-up email could, rarely, announce a post the guard then stops.
+- Help: the `voice` topic (two answers, both sides) and the agency-only
+  `your-voice`.
+- The design check changed: the radio dot sits beside the tone's name; the
+  add box is 16px text and 44px tall on a phone (an iPhone zooms the page on
+  anything smaller); the "Your house style" pill may wrap, because on the
+  client's side it carries the agency's name; `.chip-gone` went from 2.5:1 to
+  4.8:1 and `.chip-undo` is 24px tall with a focus ring, for every editor
+  that uses them.
+- NOT RUN: this PC has no AI key, so no reply or post has gone through the
+  rewrite-then-refuse path with a real model. The rules, the code paths and
+  the SQL are pinned or were checked. The first real write on production is
+  the first run; the job log is where to look.
+
+### Seen live (18 Dec, read only), and an older fault it found
+
+- The migration applied: a business's card, the line on its Reviews tab and
+  the three help answers all draw. The house style card, seen as an owner
+  (an admin view, closed again afterwards): no sideways scroll at 1440, 820
+  or 390px.
+- EVERY BUSINESS TAB SCROLLS SIDEWAYS FROM 768 TO ABOUT 997px, and did before
+  this commit: the Overview and Google profile tabs, untouched today, measure
+  the same. The tab strip is `min-w-max` (about 755px of tabs), and `main` in
+  `shell.tsx` has no `min-w-0`, so the strip sets the narrowest the page can
+  be. It is the trap recorded for Today earlier the same day. NOT FIXED. The
+  fix is `min-w-0` on `main`; it touches every page, so it wants its own look
+  from 768 to 1024px on both sides.
+- `voice-live.mjs <out dir>` in `C:\Python\tools\playwright` does the look
+  again, read only. `VIEW_AS=<part of an agency's name>` goes through the
+  admin's "View their workspace" for the owner's Settings and presses "Back
+  to admin" at the end.
+- In a preview, `PostQueue` must sit inside `.views-panel`: the queue's phone
+  rules are a container query on that wrapper, and without it the phone
+  picture is not the real page.
