@@ -4141,12 +4141,16 @@ nothing under 24px tall, the cross beside each row's first line.
   like that it is a business that never opens: the Hightop fault of
   2026-11-22, in a place that fix did not reach. The preview's made-up
   businesses all kept office hours, so only a real listing showed it.
-- THE FIX (prepared and checked the same day; see the commit after `8d600c6`
-  for whether it is live): `isAllDay` in details-rules.ts is the one test;
-  `holidayLine` says "open 24 hours"; a holiday row has an "Open 24 hours"
-  tick and no time boxes while it is ticked. The tick is drawn only on a day
-  that is open all hours, or for a business whose usual week has such a day.
-  On every row it cost every business a third line per row on a phone.
+- THE FIX, platform commit `448987d`, the same morning: `isAllDay` in
+  details-rules.ts is the one test; `holidayLine` says "open 24 hours"; a
+  holiday row has an "Open 24 hours" tick and no time boxes while it is
+  ticked. The tick is drawn only on a day that is open all hours, or for a
+  business whose usual week has such a day. On every row it cost every
+  business a third line per row on a phone.
+- Seen live after that deploy, at 1440 and 390 px: GoPro's nine rows are
+  ticked "Open 24 hours" with no time boxes and the save bar reads "Fri 25
+  Dec: open 24 hours"; the macaws.ai listing (00:30 to 23:30) is offered no
+  tick and keeps its two time boxes. No sideways scroll on either.
 - A preview needs a scenario for each SHAPE of real data, not only each
   state of the feature. The 24-hour week, the hidden address and the
   two-part day are the three shapes that have each caught this form out.
