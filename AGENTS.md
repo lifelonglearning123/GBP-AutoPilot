@@ -4164,3 +4164,113 @@ nothing under 24px tall, the cross beside each row's first line.
 - Until a migration is applied, a whole-row `db.select().from(table)` fails
   on this PC, because the schema names a column production does not have
   yet. Select named columns with raw SQL for anything run before the deploy.
+
+## Bank holidays coming up, on Today and the Clients list (2026-12-18)
+
+Platform commits `2cee5e2` and, twenty minutes later, `03e88f7` (the fix
+below). No migration. On 18 Dec, 11 of the 12 connected businesses had no
+hours set for Christmas, and only Oliver Signs did. The Holiday hours section
+opens itself and says so, but only to somebody who opens that one business's
+Google profile tab.
+
+- ONE QUESTION: `bankWaitingFor` in `bank-holiday-waiting.ts` (a pure leaf,
+  pinned). The Holiday hours form, Today and every Clients row ask it of the
+  stored profile, so a list cannot say "no hours set" about a business whose
+  form says otherwise. `bankNudgeFor` adds: connected businesses only.
+- TODAY: one row under "Needs you today" (`needsRows`, kind `bank-holidays`),
+  after a post that could not be written and before replies. One day shared:
+  "Christmas Day is in 7 days: 4 businesses have no hours set". Days that
+  differ (Scotland's list): "N businesses have no hours set for a bank
+  holiday coming up". One business links to its `/details#holiday-hours`,
+  several to the Clients list. The button is "Set hours".
+- CLIENTS LIST and each client's page: the Waiting cell carries a linked "No
+  hours set for Christmas Day" over "in 7 days, and 3 more soon after"
+  (`bankRowLine`, `bankRowWhen`; `.bank-note` and `.bank-cell` in
+  globals.css). `scoreBusinesses` takes the list and today's date as a
+  required third argument.
+- THE LISTS ONLY POINT. verify holds two allow-lists: the files that may
+  import the bank holiday files at all, and the pointers among them, which
+  may never name `bankRows(`, `checkChoice(`, `saveBasics`, `patchLocation`
+  or `toSpecialPeriods`. Nothing reaches Google from a list.
+- `today.ts` still calls nothing outside: the PAGE asks `bankHolidayList` and
+  hands `todayFor` the promise, awaited beside its second batch of queries.
+  verify fails if today.ts imports the reader.
+- A failed read of GOV.UK's list is not tried again for ten minutes
+  (`RETRY_MS`); the built-in copy answers meanwhile. Without it an outage
+  cost every Today and Clients page the 2.5 s timeout.
+- NO USUAL HOURS, NO NUDGE. Google's own description of `specialHours`: it
+  "cannot be set without regular hours". A profile with no usual hours is not
+  counted, and its Holiday hours section no longer opens by itself. No
+  connected business was in that state on 18 Dec. Not done: the editor still
+  lets somebody try to save dates on such a profile, which Google refuses.
+- Agency side only. A client's pages are unchanged. Help: the agency-only
+  topic `your-bank-holidays`, and the shared `bank-holidays` answer gained
+  the line about usual hours.
+- THE ROW EVERY NEED SHARES ON TODAY CHANGED. Above a phone's width it no
+  longer wraps (`sm:flex-nowrap`): the dot and the words are one piece beside
+  a button that never shrinks, and the sentence and the names share one left
+  edge. Before, long names (desktop) or a long sentence (tablet) pushed the
+  button onto a line of its own, and on a phone the dot sat alone above the
+  sentence. A fix that held at 1280 and 390 px still failed at 820: look at
+  the widths in between.
+- Seen and left: grey text in the Clients rows ("Remove", "worth N points",
+  "Nothing") is about 2.6:1, under the contrast bar, and was before this.
+
+### The fault the live check found: a line that may not wrap sets the page's width
+
+The first version shipped with the names cut short by `truncate`. Minutes
+later the live Today page measured 847px of content in an 820px window.
+
+- `truncate` is `white-space: nowrap`, and a line that may not wrap counts at
+  its WHOLE length towards the narrowest its container can be, however it is
+  cut off on screen. `main` in `shell.tsx` is `flex-1` beside the sidebar with
+  no `min-w-0`, so it cannot get narrower than its contents. While the row
+  wrapped, the longest names line alone was the minimum; once the row stopped
+  wrapping it was names + sentence padding + button, and two long business
+  names set the width of the whole page: sideways scroll from 768 to 847px,
+  and the sidebar squeezed from 240 to 160px up to about 927px.
+- The names are `sm:line-clamp-1` now: they may wrap, so they ask for no more
+  than their `min-w-[12rem]`, and still show one line with an ellipsis. verify
+  holds the names line to never being `truncate` or nowrap.
+- `main` still has no `min-w-0`. Any one-line nowrap text in a row that does
+  not wrap can do this again on any agency or portal page; clamp it, or give
+  it `contain: inline-size`.
+- NO PREVIEW SHOWED IT, because none had the sidebar: in a plain block the
+  minimum width of the contents changes nothing. `prev17` in the scratchpad
+  now takes `shell-<scenario>` (the page's own shell around the scene) and has
+  `todaylong` with names as long as real ones. Reproduced there at 883 in 820,
+  gone at every width from 390 to 1280 after the change. A preview of anything
+  that lives in the shell needs the shell, and names as long as real ones:
+  the made-up businesses were all short.
+- Its copy of the Today row is typed by hand and must be changed with the
+  page's.
+
+### Seen live (18 Dec, signed in as staff of one agency, read only)
+
+- Today, after `03e88f7`: no sideways scroll at ten widths from 390 to 1440px,
+  the sidebar at 240px again at 820, the row "Christmas Day is in 7 days: 2
+  businesses have no hours set" with "Set hours" at the end of the row from
+  640px up and under the words on a phone.
+- Clients list and a client's page: the note on both connected businesses,
+  one line, 24px tall, at 1440, 1024 and 390px; no sideways scroll.
+- The note's link lands on the business's Google profile tab with Holiday
+  hours open at the top of the window, saying the same day.
+- The agency's help shows "Which of my businesses have no hours set for a
+  bank holiday?".
+- Tools, in `C:\Python\tools\playwright`, both read only:
+  `node bank-nudge-live.mjs <out dir>` looks at all of the above and presses
+  nothing; `MSYS_NO_PATHCONV=1 node overflow-probe.mjs /agency 820,768`
+  names the elements that stick out past the window at each width. Without
+  `MSYS_NO_PATHCONV=1` Git Bash turns a leading `/agency` into a Windows path.
+  To find WHICH block is too wide, set `width: min-content` on each in the
+  page and measure it: that named the list (607px) when every other block was
+  under 330.
+
+### The category rename, seen
+
+The daily round of 18 Dec renamed every connected profile's categories to
+Google's British names, as the note of that day said it would: GoPro and
+High Top are "Roofing Service", Ayur is "Beauty Salon" with "Hairdresser"
+and "Waxing Hair-Removal Service", STEMEX "Learning Centre". Preset service
+names are held for the primary category (GoPro 13, R & B 34, Ayur 31). The
+job log from 07:00 to 08:30 UTC had no errors.
