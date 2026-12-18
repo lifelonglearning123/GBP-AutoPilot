@@ -3955,8 +3955,9 @@ Google's preset services (`structuredServiceItem`) carry a `serviceTypeId`
 and NO name; the name lives in Google's category list. The audit read the
 description and counted GoPro Roofing's 21 different services as 9. Approving
 a services draft then kept the presets, REPLACED every typed service with the
-draft, and checked nothing against the presets: GoPro went from 16 to 27
-entries, six of them repeats.
+draft, and checked nothing against the presets: on 1 Dec GoPro went from 16
+to 27 entries, seven of them repeats ("Roof repairs" beside the preset "Roof
+repair", and so on).
 
 - `details-rules.ts` (leaf, browser-safe): `serviceTypeNames(categories)` is
   the id -> name map, read from `serviceTypes` on the stored categories;
@@ -4044,5 +4045,15 @@ review rate and no post expiry; a sentence must not invent one.
 - Each connected profile's categories are renamed at its next read (the daily
   round, or "Find my listings"). A changed primary name also changes the seed
   for the search-demand figure and newly suggested searches.
-- GoPro's repeats are not removed by the deploy: the agency presses "Remove
-  the N repeats" and saves.
+- GoPro's repeats were already gone before this shipped: somebody removed
+  them on Google itself before 14 Dec, which the daily read-back logged as
+  "Changed on Google itself since the last read: services". On 18 Dec it holds
+  21 different services, 12 of them Google's presets, so its editor shows no
+  repeat note. Look at the job log before telling an agency to fix something
+  the data says is broken: the data may be older than the profile.
+
+Seen live after the deploy (18 Dec, TradeWorthy, GoPro, 1440 and 390 px): the
+Services section names all 21 (it said 9), typing "roof repairs, Attic
+Ventilation" is refused on the screen naming the match with no save offered,
+no sideways scroll; the database holds no listing copy on any connected
+business (701 from Google, 244 on hand-added ones) and the new key and columns.
