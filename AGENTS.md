@@ -4167,7 +4167,7 @@ nothing under 24px tall, the cross beside each row's first line.
 
 ## Bank holidays coming up, on Today and the Clients list (2026-12-18)
 
-Platform commits `2cee5e2` and, twenty minutes later, `03e88f7` (the fix
+Platform commits `2cee5e2` and, ten minutes later, `03e88f7` (the fix
 below). No migration. On 18 Dec, 11 of the 12 connected businesses had no
 hours set for Christmas, and only Oliver Signs did. The Holiday hours section
 opens itself and says so, but only to somebody who opens that one business's
