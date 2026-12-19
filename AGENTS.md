@@ -4780,3 +4780,16 @@ the client's own page said so, two screens down.
   `nobody-land.mjs <origin> <out png>` do that look on a local build; both
   read only. A second `next build` in the same worktree took over ten
   minutes where the first took about three.
+- Seen live after the deploy, in four agencies' workspaces at 1440 and 390px:
+  the row, the marks, the no-Nexus-Portal row and banner, and every link
+  landing on its anchor.
+- The live check found an older fault on Today, fixed in platform `71d6034`:
+  below 768px `.ov-grid` (the two bottom cards) had no columns of its own, so
+  its automatic column grew to the longest business name that may not wrap,
+  412px in a 390px window on macaws.ai. It is `minmax(0, 1fr)` now. A grid
+  with no `grid-template-columns` at phone width is the same trap as a plain
+  `1fr`: give every grid that holds a one-line name `minmax(0, 1fr)`.
+- `nobody-live.mjs <out dir>` (AGENCIES=, PROBE=1, FIXCSS=) in
+  `C:\Python\tools\playwright` does the live look, read only. PROBE names
+  what sticks out past 390px on Today; FIXCSS tries a rule in that browser
+  only, which is how the fix was proved before it was written.
