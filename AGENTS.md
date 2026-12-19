@@ -4731,3 +4731,52 @@ flex parent can be.
   `PAGES=report,visibility`, `WIDTHS=360,390`, `SHOT=1` photographs the map
   section. The tab row and the tables are meant to scroll inside their own
   boxes; only "SCROLLS" on the page itself is a fault.
+
+## A client nobody can email is said where the agency looks (2026-12-19)
+
+On 19 Dec, seven of the twelve clients with a business connected to Google
+had nobody who could be emailed: no login, no contact for alerts, or no Nexus
+Portal of the agency's own to send through. A 1 or 2 star review, and the
+email that is an owner's only way to stop a post, reached nobody there. Only
+the client's own page said so, two screens down.
+
+- `emailsByThemselves` (email-rules.ts, pinned) is the list of emails that go
+  to a client's people without anybody pressing anything, with their senders'
+  gates: a bad review on any connected business (paid or not); the email
+  before each post and the one for a profile gone quiet, for paid-up clients;
+  the monthly report where it is switched on, paid-up only. Each only where
+  the agency has not switched it off. `missedEmails` is that list when the
+  client has nobody (`people` 0); an agency that switched them all off has
+  chosen it and is not warned.
+- `unreachableClients(agency)` (recipients.ts) reads it for every client at
+  once: people counted by `recipientsFor`, the senders' own rule; paid up by
+  `paidUpClients` (client-paid.ts, the same `clientAccess` as
+  `clientPaidUp`, two queries instead of two per client); archived clients
+  left out; `canSend` is the same `ghlLocationId && ghlToken` test every
+  client page uses.
+- TODAY: one row, "N clients with nobody to email about a bad review or a
+  post going out", after posts running low and before businesses not
+  connected, button "Add a contact": one client goes straight to its
+  `#emails` card, several to the Clients list. Without Nexus Portal the row
+  says the clients cannot be emailed until it is connected, and sends the
+  OWNER to Settings `#sending` (staff to a client's card, because Settings
+  is the owner's page; `needsRows` takes `owner`).
+- CLIENTS LIST: each such client gets an amber "Nobody to email about ..."
+  link to its `#emails` card. For a one-business client it is `BusinessRow`'s
+  new `note`, a line of its own (`stack-full`): beside the client's links it
+  was squeezed next to the score and ran to two lines on a phone. On a
+  heading row it sits after the badges. Without Nexus Portal it is one amber
+  banner, not a mark on every client.
+- Agency only, on purpose: adding a contact for alerts is the agency's work
+  and the card is on the agency's client page. The portal is unchanged.
+- Help: "Which of my clients cannot be emailed?" (`nobody-to-email`, in the
+  agency-only "Emails to your clients").
+- Seen on a local production build against the live data, read only, at
+  1440, 1024, 820 and 390px: the row in line with the others, the mark one
+  line and 24px tall on a phone, no sideways scroll, and the mark landing on
+  the card with the contact box. The no-Nexus-Portal wording was not seen
+  rendered before the deploy (only one agency is in that state).
+- `C:\Python\tools\playwright\nobody-local.mjs <origin> <out dir>` and
+  `nobody-land.mjs <origin> <out png>` do that look on a local build; both
+  read only. A second `next build` in the same worktree took over ten
+  minutes where the first took about three.
