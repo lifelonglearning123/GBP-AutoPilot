@@ -4572,3 +4572,50 @@ covered them. The tick box itself is 16px; its label, the target, is taller.
   admin" at the end and says whether it left.
 - The first run found the saved session already inside an agency's
   workspace, left there by an earlier look. The VIEW_AS run ended it.
+
+## A photo is never stamped with the home of a business that hides its address (2026-12-19)
+
+Platform commit `3c37d8f`, TradeWorthy #27. No migration. The stored copy of
+each photo carries a GPS tag (2026-09-29), and that copy is the one a client
+puts on their own website, where anybody can read it. The tag came from
+`storedCentre`, which for a business that hides its address can be a
+hand-placed pin or a position worked out from an earlier street address:
+for somebody working from home, their home. Sync never clears `geo` when an
+address changes, so an old "address" or "postcode" position can outlive the
+street it came from.
+
+- `stampFrom` (centre-rules.ts, pure, pinned) decides the tag. Address shown
+  (street or postcode): the pin, else the stored position, as before; that
+  place is public already. Address hidden: only a town-level position
+  ("town", "service area"), and never within `STAMP_CLEAR_MILES` (half a
+  mile, the whole of a village) of a pin or the hidden address
+  (`listing_at`). Otherwise no tag at all. A hidden-address business with a
+  pin and no town position gets none, because `ensureCentre` returns the
+  pin and never works the town out.
+- `photoStamp` (geo.ts) reads it off the profile. `takeFiles` stamps through
+  it, so the signed-in upload and the photo link are the same. Keep
+  `storedCentre` for searching and maps; never for anything written into a
+  file somebody publishes.
+- The panel says what is saved: "Each one is saved with the middle of
+  Maidstone as its location, never the address, for your own website", and
+  its question mark says why. The photo link page now carries the line too;
+  photos sent that way were always stamped and the page never said so.
+- The browser gets only the words (`stampWords`: `townOnly`, `town`), never
+  a position. The posts pages used to hand the business's coordinates to the
+  page, and the photo link page is public to anybody holding the link.
+- Before the change, every photo already stored for a business that hides
+  its address was read back: all were stamped with the middle of the town,
+  miles from the hidden address. Nothing needed re-stamping.
+
+Seen live after the deploy, read only, at 1440 and 390px: the Posts tabs of
+three businesses that hide their address (each naming its own town), one
+that shows it (unchanged wording), and a live photo link page on the
+agency's own address. No sideways scroll, and the page source carries only
+`{"townOnly":...,"town":...}`. A whole-city town reads "the middle of
+London", which is right for privacy if a little odd to read.
+
+- `stamp-live.mjs <out dir>` in `C:\Python\tools\playwright` does the look
+  again, read only: `VIEW_AS=`, `BUSINESS=<regex>`, and `LINKS=<json file of
+  { path, agency }>` with `LINK_ORIGIN=<the agency's address>`. Never put a
+  link's token in a log; the check that found the live link wrote the paths
+  to a temporary file and deleted it afterwards.
