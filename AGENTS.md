@@ -4696,3 +4696,38 @@ NOT proven live: the photo link door, which runs the same code.
   (SRC_PART=<part of the file name>). The photo grid is the Posts tab's
   "Photos" view: open it with `#view-tab-photos` or `?view=photos`. Its text
   runs together as "Photos1", so a `\bPhotos\b` match never finds it.
+
+## The report's map section fits a phone (2026-12-19)
+
+Platform commit `7bba1cf`. Measured on the live site first: 6 of the 24
+reports scrolled sideways at 390px, up to 516px. In the two columns under
+the map, "Who is first across the map" (`MapLeaders`, keyword-report.tsx)
+kept each name and its figures on one line that may not wrap, and the
+report's `.rp-two` grid had one auto column (two `1fr` from 640px), so the
+longest name set the width of the page. The same trap as Today's names and
+the business tabs: a line that may not wrap sets the narrowest its grid or
+flex parent can be.
+
+- `.rp-two` columns are `minmax(0, 1fr)`, so a column is the page's width
+  and never its content's.
+- `.map-leaders` is a container (`container: leaders / inline-size`), so the
+  card takes the width it is given in every place it is used, never its
+  longest name's. Below 26rem of card each row stacks: the name on its own
+  line, WRAPPING rather than cut (`.map-leader-name`), its figures under it.
+  A phone used to show "Wood…" on the row the owner was looking for. A wide
+  card keeps one line a row. The app's map page puts the card in a 20rem side
+  column, so it shows whole names there too now.
+- After the deploy all 24 reports fit at 360 and 390px, read live. The
+  shared page (`/r/`) draws the same `Report`; it was not opened, because
+  opening a share link counts as a view the agency sees.
+- Also in the commit: `captionSaid` (photo-rules.ts, pinned) is the line the
+  photo card prints when the caption writer stops. It says "No caption could
+  be written for that one. Type one in its box." where it used to say
+  "Nothing needed a caption" after looking and writing nothing, and names
+  how many were left blank or not reached. The video size refusal lost its
+  dash.
+- `real-tests.mjs` `STEP=overflow` measures each business's report and map
+  page at phone widths, read only: `ALL=1` for every business in `AGENCY`,
+  `PAGES=report,visibility`, `WIDTHS=360,390`, `SHOT=1` photographs the map
+  section. The tab row and the tables are meant to scroll inside their own
+  boxes; only "SCROLLS" on the page itself is a fault.
