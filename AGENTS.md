@@ -4520,3 +4520,55 @@ inside a word.
     line over every agency page ("Your own address is ...").
   - The portal still could not be looked at (no client session). It draws the
     same components.
+
+## The report card says what stops a report, and which morning it goes (2026-12-19)
+
+Platform commit `fe017e6`. No migration. The "Emails to this client" card on
+a client's page offered "Email them the report each month" and said nothing
+else. Four things went unsaid: a client who is not paid up was skipped by the
+daily round without a word; ticking it after the 3rd sent this month's report
+the next morning, unannounced; a client with no business had nothing to
+report on; and the two contact boxes carried example text that read as saved
+details.
+
+- `reportPlan` (email-rules.ts, pure, pinned) is the line under the tick box.
+  It describes what the SAVED setting will do. Switched on and able to go:
+  "December's report goes on the morning of Sunday 20 December, to ...".
+  Switched off: the same sentence led by "If you switch it on today, ", so
+  the agency knows before ticking. Already gone this month: when it went,
+  and that the next is on the 3rd of next month. Last day of the month: too
+  late to go by itself, send it by hand.
+- Everything that stops a report is listed at once, in the order business,
+  Nexus Portal, paid, contact (`REPORT_NEED`), each with the page's own link
+  where there is one (`#add-business`, `#subscription`, Settings `#sending`
+  for an owner). Amber only when it is switched on and blocked. Not paid up
+  alone says "no report goes by itself yet" and leaves "Send the report now"
+  offered: sending by hand never checked payment, on purpose.
+- `nextRoundDay` follows the daily round, 07:20 UTC (`DAILY_ROUND_UTC`);
+  verify holds it to the `gbp-daily` schedule in vercel.json. The round has
+  no time budget, so "the morning of" is approximate.
+- `reportsSent` (monthly-report.ts) reads this month's claims, scoped by
+  agency and client; each business under "Send a report now" says when this
+  month's went, and a greyed-out button says why.
+- The card's top line says "Add a contact for alerts below" on the client's
+  own page (`whoIsEmailed({ onClientPage })`). The EMAILS list on Settings
+  and the help answer say paid-up clients only, the morning of the 3rd.
+- On 19 Dec no client had the report switched on and none had ever been
+  sent, so nothing that was promised changed.
+
+Seen live after the deploy, read only, at 1440 and 390px on twelve client
+pages in two agencies' workspaces: no sideways scroll, no text under 12px,
+every link landing on an anchor on the page. Seen: not paid (with and
+without anybody to email), no business plus not paid plus nobody to email,
+and a paid client reading "If you switch it on today, December's report goes
+on the morning of Sunday 20 December". Not seen live: switched on, partly
+sent, and Nexus Portal not connected (no such client exists); the preview
+covered them. The tick box itself is 16px; its label, the target, is taller.
+
+- `report-card-live.mjs <out dir>` in `C:\Python\tools\playwright` does the
+  look again, read only: it prints the card's text, its links and whether
+  each anchor exists, and photographs the card at both widths. `CLIENT=`,
+  `MAX=`, and `VIEW_AS=<part of an agency's name>`, which presses "Back to
+  admin" at the end and says whether it left.
+- The first run found the saved session already inside an agency's
+  workspace, left there by an earlier look. The VIEW_AS run ended it.
