@@ -4619,3 +4619,70 @@ London", which is right for privacy if a little odd to read.
   { path, agency }>` with `LINK_ORIGIN=<the agency's address>`. Never put a
   link's token in a log; the check that found the live link wrote the paths
   to a temporary file and deleted it afterwards.
+
+## Photos and videos go straight to storage, never through our server (2026-12-19)
+
+Platform commit `025503b`, migration 0060 (`gbp_upload_slots`, in the RLS
+backstop; it only adds). Growtth ai reported a 15-second mp4 well under 50MB
+answered with "Those photos could not be added."
+
+- THE CAUSE IS VERCEL, NOT OUR CODE. A request to a function over about 4.5MB
+  is refused before any of our code runs: a 6MB POST to `/api/gbp/photos`
+  came back `413 FUNCTION_PAYLOAD_TOO_LARGE` as plain text, which the page
+  could only call "could not be added". So every video, and any batch of
+  photos over 4.5MB, failed on both doors (the Posts tab and the photo link)
+  for every agency. One video had ever reached the queue. Our own limits
+  (5MB a photo, 50MB a video) were never the limit that applied. A page that
+  posts files to a route will meet this again: send the file to storage.
+- THREE STEPS, both doors. START (JSON): the server checks each file's type,
+  size and video length (`describeRefusal`, as before) and hands out one
+  signed upload address per file (`createSignedUploadUrl`, two hours),
+  recorded in `gbp_upload_slots`. SEND: the browser puts the file straight
+  into the `gbp-photos` bucket at that address, three at a time, as FormData
+  with `x-upsert: false` (the shape storage-js uses), by XHR for progress.
+  The bucket still enforces type and 50MB itself. FINISH (JSON): the server
+  claims the named slots in ONE conditional update (`finished_at` null,
+  under two hours old, same profile, same link or none), reads each file
+  back (`storage.info`), removes one whose size or type is not what it
+  claimed, geotags a JPEG on the server (download, `geotagJpeg`, upsert),
+  and queues it. Only addresses we handed out are taken, each once.
+- `photo-slot-rules.ts` is the pure half (browser-safe, pinned):
+  `readSlotRequests`, `slotPath` (`<profile>/<13-digit ms>-<6 chars>.<ext>`),
+  `readPaths`, which refuses any path not in that shape under that profile,
+  `didNotArrive`. `photo-slots.ts` is the service-role half: `openSlots`,
+  `finishSlots`, `sweepSlots`. `photo-intake.ts` is gone; `storePhoto` with it.
+- A STORAGE ADDRESS IS REACHABLE FROM AN AGENCY'S OWN DOMAIN with no key: the
+  preflight answers `*` and allows `x-upsert`, and a wrong type is refused 415
+  by the bucket, so the token is checked. Proven before building, storing
+  nothing.
+- The photo link's limits count PLACES HANDED OUT (`linkUse` reads
+  `gbp_upload_slots`), because storage is spent at START: a send nobody
+  finishes still uses up the day. `clientPaidUp` and the bot checks still
+  come before START.
+- The daily round runs `sweepSlots`: files of slots left unfinished for a day
+  are removed from storage, and finished rows older than 30 days deleted.
+- A file that did not arrive stays chosen with "<name> did not arrive. Check
+  the connection and try it again.", and the button becomes "Add 1 file".
+  While sending, the picker, the drop zone, the job boxes and the crosses are
+  held, and a bar reads "Sending 3 files, 50% done. Keep this page open until
+  it finishes." A tab opened before the deploy still posts the files
+  themselves and is told "This page is out of date. Reload it and try again."
+
+Proven on the live site after the deploy, on the macaws.ai listing's Posts
+tab: a 4.76MB JPEG (over the old ceiling, under Google's 5MB) went
+start 200, storage PUT 200, finish 200; the stored copy carried the
+location tag; the view fitted 390px; it was removed through the tab's own
+Remove, its row and file are gone and its slot is marked used. No job was
+typed, so nothing reached the post notes, and nothing went to Google. NOT
+proven live: a video, and the photo link door. Both run the same code.
+
+- The test photo was coloured noise, and the caption writer correctly left it
+  blank ("shows nothing to do with the business"). The page then said
+  "Nothing needed a caption", which is wrong when it looked and wrote none.
+  Pre-existing wording in `photos-panel.tsx`; not changed.
+- `real-tests.mjs` steps, macaws.ai workspace: `signed-upload` (PHOTO=<a
+  JPEG>; uploads it with no job, slowed to 1MB/s so the bar shows, then
+  removes it), `photos-view` (read only) and `remove-queued`
+  (SRC_PART=<part of the file name>). The photo grid is the Posts tab's
+  "Photos" view: open it with `#view-tab-photos` or `?view=photos`. Its text
+  runs together as "Photos1", so a `\bPhotos\b` match never finds it.
