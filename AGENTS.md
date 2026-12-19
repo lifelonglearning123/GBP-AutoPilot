@@ -4673,8 +4673,18 @@ tab: a 4.76MB JPEG (over the old ceiling, under Google's 5MB) went
 start 200, storage PUT 200, finish 200; the stored copy carried the
 location tag; the view fitted 390px; it was removed through the tab's own
 Remove, its row and file are gone and its slot is marked used. No job was
-typed, so nothing reached the post notes, and nothing went to Google. NOT
-proven live: a video, and the photo link door. Both run the same code.
+typed, so nothing reached the post notes, and nothing went to Google. A
+10-second 7.62MB mp4 went the same way: start, two storage PUTs (the video
+and the still drawn from it), finish, all 200; removed, both files gone.
+NOT proven live: the photo link door, which runs the same code.
+
+- A VIDEO IS CAPTIONED AS SOON AS IT IS SENT (platform `d39cfa3`). The live
+  video test found the page started the caption writer only when the upload
+  held a PHOTO, so a video sent on its own sat uncaptioned until the hourly
+  round, though the writer captions a video from its still since 14 Oct.
+  `onQueued` now reports `captionable`: photos, and videos whose still
+  arrived (`stills`). Proven live: the "photo captions" job ran 20 seconds
+  after a video-only upload, where before it did not run at all.
 
 - The test photo was coloured noise, and the caption writer correctly left it
   blank ("shows nothing to do with the business"). The page then said
