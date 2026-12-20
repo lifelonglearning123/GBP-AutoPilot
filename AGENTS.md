@@ -4974,3 +4974,78 @@ macaws.ai's coral (#F05147) read 3.5:1 as a link on white.
   button under the bar anywhere but TK's known 4.35. Posts, the business's
   Settings and the Clients lists measure zero. Before the deploy every coral
   link and filled button read 3.28 to 3.52:1.
+
+## The sales pages: words in the agency's colour, and their own grey (2026-12-21)
+
+Platform commit `00f11f1`. No migration. Measured on the live sales pages as
+a stranger sees them (no session): coral links and buttons at 3.5:1, the
+numbered rows of the drawn phone at 3.0, and the sales page's OWN faint grey
+at 3.7 on white and 3.3 on the pale wash, on every agency's page whatever its
+colour. Octopusup's navy page had 26 kinds of text under the bar and every one
+was the grey. The agency's colour was the smaller half of the problem.
+
+- `salesColours(hex)` in brand-rules.ts returns `--sf-accent`, its text shade
+  `--sf-accent-text` and the words on it `--sf-on-accent` (inkOn). EVERY page
+  that sets the colour spreads it: the shopfront, `SalesFrame` (the audience
+  pages and the dental funnel), the platform home and the dental guide. verify
+  fails on a `["--sf-accent" as string]` written by hand.
+- The text shade reads 4.5:1 on white, on TEXT_GROUND AND on the colour mixed
+  13% into white (`SALES_TINT`, the same 13% as `--sf-wash-deep`), because the
+  sales pages put words on pale tints of the colour itself (the chips and the
+  numbered rows sit on 10 to 12%). So it can be a touch deeper than the in-app
+  `--brand-text`: coral is #bb3f37 here, #c5423a in the app. verify holds every
+  tint under accent words to SALES_TINT.
+- `brandText(hex, ...grounds)` takes grounds now; with none it is the in-app
+  rule, unchanged. `mixHex(a, b, share)` is `color-mix(in srgb, ...)` worked
+  out in code, so a rule can be checked against the ground CSS will draw.
+- Words in the colour use `--sf-accent-text`, never `--sf-accent`; fills with
+  words on them use `--sf-on-accent`, never `#fff`. Inline in a component the
+  same: `color: "var(--sf-accent-text)"`, never `color: accent`, and a
+  `background: accent` never beside `text-white`. verify walks every .tsx.
+- `--sf-faint` and `--gd-faint` went from #7c8498 to #646b7b: 5.3:1 on white
+  and 4.6 on the darkest wash any colour gives (7% of near-black). Still a
+  visible step lighter than `--sf-dim`; verify holds both.
+- The drawn profile's "Open" was Google's bright green (#35d07f, 2.0:1); it is
+  `--good` now. The client sign-up button (`/start`) follows inkOn, and its
+  Google line is gray-600 (gray-500 on the paper ground was 4.48).
+- The colour tryout on the platform home draws by the same rules
+  (`--try-accent-text`, `--try-on-accent` from salesColours), so a visitor who
+  types a pale colour sees what the product would actually do with it.
+- Also fixed, missed on 2026-12-20: the "this business" badge in
+  keyword-report.tsx and search-detail.tsx put white on the agency's colour.
+  That check looked for `var(--brand`; here the colour is a JS value
+  (`accent`), which it could not see. Both follow inkOn; the new check looks
+  for `background: accent` too. Not seen live: the badge is only drawn when
+  the business itself is in the list, and neither business looked at was.
+
+Seen live after the deploy, signed out, at 1440, 820 and 390px: macaws.ai's
+sales page, its pages for business owners, multi-location and dentists, the
+dental guide and sign-up; Octopusup; Leonardo Power; the platform's home,
+agencies, local SEOs and partners pages. Every one measures nothing under the
+bar and no sideways scroll. TK Marketing keeps 8: white on its blue at 4.35,
+which only a deeper fill would fix. Before: 22 to 40 kinds per page.
+
+- `C:\Python\tools\playwright\public-contrast.mjs` does that measurement
+  again, read only, in a fresh browser with no saved session: `URLS=<url>,...
+  [WIDTHS=] [SHOTS=1] node public-contrast.mjs <out dir>`. Its large-text bar
+  is 24px, or 18.66px bold (WCAG's 18pt and 14pt). `contrast-live.mjs` (the
+  in-app one) still uses a looser 18.66 / 14 bold. `sf-pieces.mjs` photographs
+  named pieces of a public page (`URL=`, `PIECES=<selectors>`, `WAIT=` for the
+  drawn phones, whose animations take about nine seconds).
+- A local look at public pages before a deploy: a worktree in the scratchpad,
+  node_modules robocopied in, `.env.local` copied, `npx next build` with
+  `ROOT_DOMAIN`, `PLATFORM_HOSTS` and `NEXT_PUBLIC_PLATFORM_URL` on a spare
+  port, then `next start`. Each agency's sales page answers at
+  `<slug>.localhost:<port>`, the platform's at `localhost:<port>`, reading the
+  real data. Mirroring an empty folder over the worktree also removes its
+  `.git` file, so `git worktree remove` then refuses; `git worktree prune`
+  clears the registration and the empty folder can be deleted.
+- Reading a page's text from Git Bash with Python: decode stdin as UTF-8
+  (`sys.stdin.buffer.read().decode("utf-8")`). The default Windows codepage
+  reads a long dash as something else and a count of them comes back 0.
+
+LEFT, and said: about 36 sentences across the sales pages carry long dashes
+(the shopfront, the audience copy, the platform home, several browser-tab
+titles and the agency's privacy page), against the house style. A copy job of
+its own. The in-app grey sweep (`text-gray-400`, the report's `--rp-faint`)
+is unchanged.
