@@ -5049,3 +5049,45 @@ LEFT, and said: about 36 sentences across the sales pages carry long dashes
 titles and the agency's privacy page), against the house style. A copy job of
 its own. The in-app grey sweep (`text-gray-400`, the report's `--rp-faint`)
 is unchanged.
+
+## No long dashes on the sales pages (2026-12-21)
+
+Platform commits `66ceb86` and `925eb85`. No migration. Supersedes the "about
+36 sentences" left over in the note above.
+
+- Every long dash a stranger can read is now a comma, colon, full stop or
+  brackets: the agency's sales page and audience pages, the platform's home,
+  agencies, local SEOs and partners pages, the partner form, the agency's
+  privacy page, agency and client sign-up, the free check's demand line
+  (`demandLabel`), and the tab titles, including the shared and printed
+  report ("<business>: Google listing report").
+- The dental guide named the agency in its own title while the root layout's
+  template (`%s · <agency>`) adds it too, so the tab read the name twice. A
+  page under the layout never names the agency in its title; only the root
+  `page.tsx` sets a whole title itself.
+- Two claims on the platform's pages were out of date and are corrected: that
+  each client has a search allowance the agency sets and sees (gone since
+  2026-10-04), and that posts go out only once approved (since 2026-12-16 a
+  business may send by itself, with a heads-up email).
+- verify, "the sales pages carry no long dash a stranger reads": 26 sales
+  sources, comments stripped with their line breaks kept so line numbers stay
+  right, refused on the character AND on `&mdash;`, `&ndash;`, the numeric
+  entities and `\u2014` escapes. The first version looked only for the
+  character and missed `&mdash;` used as the bullet of the sign-up page's
+  list; the live check found it. That bullet is now a drawn line
+  (`h-[1.5px] w-3.5`, `--pilot-light`), so the list looks as before.
+- NOT CHANGED, and put to Chao: the business-owner pages still promise owners
+  they approve every post ("You approve each one" in agency-copy.ts and
+  dental-copy.ts; "Posts go out on a schedule you have approved" in the
+  shopfront FAQ and agency-copy.ts). An agency may now set a business to send
+  by itself, so the promise is the agency's to keep or change.
+- Still carry dashes: the platform's own `/privacy` (13) and `/terms` (1), and
+  the in-app pages. The en dash in `public-hours.ts` is DATA (it parses
+  Google's "8 am–5 pm") and must stay.
+- Seen live after both deploys, signed out, at 1440 and 390px: 15 public
+  pages across macaws.ai, Octopusup, Leonardo Power and the platform, no long
+  dash anywhere (folded FAQ answers, tab titles, placeholders, alt text and
+  labels included), no sideways scroll. `C:\Python\tools\playwright\dash-live.mjs`
+  does it again, read only: `URLS=<url>,... [WIDTHS=] [SHOTS=1] node
+  dash-live.mjs <out dir>`. It reads `textContent` with scripts removed, so
+  text inside a closed `<details>` counts; `innerText` would skip it.
