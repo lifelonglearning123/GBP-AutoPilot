@@ -3678,11 +3678,56 @@ up any real sender that fails, and only then change `p=none` to
 `p=quarantine`, with Chao's go-ahead. Changing a policy before the reports
 would send a forgotten sender's mail to spam everywhere.
 
+### The first week of reports (read 2026-12-20)
+
+15 to 20 Dec: 78 emails sent as macaws.ai, all 78 passed DMARC, none failed.
+Read through Cloudflare's own screens; nothing was changed there.
+
+| Sender | Emails | DMARC | SPF aligned | DKIM aligned |
+|---|---|---|---|---|
+| GoHighLevel (Mailgun, `send.macaws.ai`, three Mailgun servers) | 70 | 100% | 100% | 100% |
+| IONOS mailbox | 6 | 100% | 100% | 100% |
+| Forwarded through a Leonardo Power mailbox at IONOS | 2 | 100% | fails | passes |
+
+- CLOUDFLARE'S "UNKNOWN" IS NOT A SENDER. 29 of its 31 came from the same
+  three Mailgun servers as the GoHighLevel row; Google's reports carry no
+  provider name, so Cloudflare could not label them. Look at a sender's own
+  page (its servers and envelope domain) before treating "Unknown" as a
+  stranger.
+- The 2 forwarded ones are macaws.ai mail passed on by a Leonardo Power
+  mailbox at IONOS: the envelope becomes leonardopower.com, so SPF fails, as
+  it always does on a forward, and the signature carries them. They would
+  pass under `p=quarantine` too.
+- Yahoo's own reports show GoHighLevel's mail passing SPF and DKIM, so the
+  test email in Yahoo's spam was reputation and content, not authentication.
+  A stricter policy may help a little there; it will not settle it.
+- NOT SEEN IN THE WEEK, though set up to send as macaws.ai: Amazon SES (its
+  keys on macaws.ai still resolve), Mailtrap, the `marketing2025` and
+  `default` keys, the two older Mailgun domains, and `auth.macaws.ai` (Resend
+  on Amazon SES). The platform no longer uses Resend (DEPLOY.md), so
+  `auth.macaws.ai` is probably Supabase's sign-in mail, if it sends through
+  it at all.
+- Cloudflare's DKIM warning is `s42582890._domainkey`, a CNAME to an IONOS key
+  that no longer exists. Harmless: IONOS signs with `s1-ionos` and
+  `s2-ionos`. It can be deleted.
+- SPF on macaws.ai uses 7 of its 10 lookups and ends `~all`; `send.macaws.ai`
+  uses 6.
+
+DECIDED, NOT DONE: the policy stays `p=none` until about 14 January 2027,
+when there is a full month of reports. One week cannot show what sends once a
+month (a newsletter, an invoice run, a sign-in email), and under
+`p=quarantine` a sender nobody remembers would go to spam everywhere. Then
+read the reports again (`STEP=senders`, below); if nothing new has appeared,
+change `p=none` to `p=quarantine`, still only with Chao's go-ahead.
+
 ### Tools used, to do it again
 
 - `C:\Python\tools\playwright\cf.mjs` drives the Cloudflare dashboard through
   the saved browser profile: `STEP=read` (the zone's DMARC, DKIM, TXT and MX
-  records and the DMARC Management page, read only) and `STEP=dmarc-on`
+  records and the DMARC Management page, read only), `STEP=senders` (the
+  DMARC reports table, each sending service's own page with its servers and
+  envelope domain, and "View analysis"; read only, it follows links and
+  presses nothing) and `STEP=dmarc-on`
   (press Enable, then press Next only if the proposed record keeps the policy
   and our address). Sign in first with `node login.mjs
   https://dash.cloudflare.com/login`.
@@ -3697,6 +3742,11 @@ would send a forgotten sender's mail to spam everywhere.
   `messageFormat: RAW` (base64url); its `Authentication-Results` header shows
   DKIM, SPF and DMARC. The connected Gmail is the Artificial Ignorance support
   desk, which receives the platform's reminders.
+- The DMARC Management page draws its table late: read the body after the
+  words "DMARC reports" appear, not `main` straight away, which comes back
+  empty. A lapsed sign-in goes through Google and then two-factor; the person
+  signs in with `login.mjs`, and the script never prints an address's query,
+  which carries a one-time sign-in token.
 - A sign-in window left open blocks every later run on the same profile
   (Chrome exits with code 21). Close it with `CloseMainWindow()`, not a kill,
   so the new sign-in is written to disk.
