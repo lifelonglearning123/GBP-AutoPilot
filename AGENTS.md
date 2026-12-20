@@ -5091,3 +5091,56 @@ Platform commits `66ceb86` and `925eb85`. No migration. Supersedes the "about
   does it again, read only: `URLS=<url>,... [WIDTHS=] [SHOTS=1] node
   dash-live.mjs <out dir>`. It reads `textContent` with scripts removed, so
   text inside a closed `<details>` counts; `innerText` would skip it.
+
+## No text in the app lighter than the readable grey (2026-12-21)
+
+Platform commits `38da82b` and `29fe28e`. No migration. Measured live first, on
+17 agency pages of macaws.ai's workspace at 1440px: 79 kinds of text under
+4.5:1, 33 of them on the client report. After both deploys: none, on all 17 at
+1440 and 390px, and no sideways scroll.
+
+- `text-gray-400` (2.5:1) is `text-gray-500` (4.8:1) everywhere, about 80 uses
+  in 46 files. `text-gray-300` is gone too.
+- The report's `--rp-faint` is `#646b7b` (5.3:1, was 3.7), the sales pages'
+  grey. Chart notes and captions, `.trend-axis` and `.rank-grid-caption` use it.
+- THE STATUS GREEN IS NOW `#127a46` (was `#13804a`): the "up" pill read 4.44:1
+  on its pale green. Every fallback (`var(--good, #127a46)`), `keyword-report`'s
+  GOOD and `status-icon`'s good follow. Supersedes the `#13804a` in older notes.
+- The "no change" pill uses `--muted`. The fold arrows and the metric tiles'
+  arrow are `#6b7280`.
+- A grey `code` box inherits its sentence's colour, so every
+  `<code className="... bg-gray-100 ...">` carries its own `text-gray-800`.
+  The sign-in address on Settings read 4.39:1 without it.
+- Empty review stars are grey OUTLINES (☆, `text-gray-500`), and the stars are
+  one `role="img"` read out as "N of 5 stars". Pale filled stars were 1.5:1.
+- Never fade a row with opacity to say "left out": it takes every colour in
+  the row under the bar (the keyword report's amber note went to 2.4:1). Grey
+  the words instead.
+- PLACEHOLDERS ARE TEXT. Tailwind's default is the text colour at half
+  strength, about 4:1 on white. `input::placeholder, textarea::placeholder`
+  is `#6b7280` (4.8:1), unlayered, so a field with its own rule wins by being
+  more specific. The free check's box on every agency's sales page
+  (`.pc-field`) had its own `#8a91a3` (3.15:1) and now uses `--sf-faint`. Both
+  still read as hints next to the labels and anything typed.
+- The fallback line at the foot of every email is `#6b7280`.
+- verify, "no text in the app is lighter than the readable grey": no
+  `text-gray-300/400` and no `#13804a` in `src`; every `color:` in
+  globals.css measured against its own rule's background (else white), the
+  sales rules left out except their `::placeholder` rules; `--good` on its
+  pale pills; `--rp-faint` on white; grey code boxes with dark text; the base
+  placeholder colour. The sales check had never looked at placeholders,
+  which is how the 3.15 survived it.
+- Left on purpose: a disabled field's grey (WCAG exempts disabled controls),
+  and the dashes inside the app (empty table cells, the map's "not found"
+  marker), which are a separate job.
+
+Tools and what they cannot see:
+- `contrast-live.mjs` does not measure placeholders, and it names its
+  pictures from the first 40 characters of the path, so every tab of one
+  business saves over the last. Run one tab at a time when a picture matters.
+- `C:\Python\tools\playwright\placeholder-probe.mjs`: `URLS=<url>,... node
+  placeholder-probe.mjs`, no session, read only. It measures every
+  placeholder against its field's own background.
+- A network drop in the middle of a run that uses "View their workspace"
+  leaves the saved session inside the agency ("LEAVE FAILED"). End it with
+  `STEP=leave node real-tests.mjs <out dir>` before anything else.
