@@ -4880,3 +4880,39 @@ inside the notice that shows only when Google and the profile differ.
   email or log row was made; no sideways scroll; the button 44px on a phone.
   `read-live.mjs` in `C:\Python\tools\playwright` does it again (`AGENCY=`,
   `PROFILES=`, `PRESS=1` only on the platform's own agency).
+
+## No text under the contrast bar on the Clients list; brand buttons read on any colour (2026-12-20)
+
+Platform commit `d632a53`, no migration. Measured live before changing
+anything (`contrast-live.mjs`, below): the quiet words were `text-gray-400`,
+2.6:1 on white, and every button filled with macaws.ai's coral (`#F05147`)
+had white words at 3.5:1. Ordinary text needs 4.5:1; 14px button words are
+ordinary text, whatever the 3:1 brand refusal says about the fill.
+
+- `text-gray-400` to `text-gray-500` (4.6 to 4.8:1) on the business rows,
+  the Clients list, a client's page, `Stat` hints, an empty `Table`, and the
+  Google notice at the foot of every page (2.4:1 on the grey ground).
+- `inkOn(hex)` (brand-rules.ts, pinned): the words on a brand-filled button
+  are white where white reaches 4.5:1, ink (`INK`, #111827) where it does not
+  and ink reads better. The colour is never changed. The shell sets
+  `--brand-ink` beside `--brand` (both frames); globals.css defaults it to
+  white and maps `text-brand-ink`. EVERY brand-filled button uses
+  `text-brand-ink`, never a fixed `text-white`: verify walks every .tsx for a
+  line pairing `var(--brand`/`bg-brand` with `text-white`. On 20 Dec only
+  macaws.ai changed (coral, ink 5.1:1); TK Marketing (`#3a7eb5`) stays white
+  at 4.35:1 because neither reaches 4.5 and white is closer.
+- A client's page lost its five visible long dashes; a cancelled
+  subscription reads "Cancelled: it ends <date> and will not renew".
+- Still under the bar, not done: links and text drawn IN the brand colour on
+  white (`.queue-connect`, `.sources-link` and similar) for a pale colour
+  (coral 3.5:1), which needs a darker text shade of the agency's colour; and
+  about 76 other `text-gray-400` texts on other pages.
+- Seen live after the deploy: the Clients list and a client's page in the
+  macaws.ai and TradeWorthy workspaces, at 1440 and 390px, measured 0 kinds
+  of text under the bar (8 to 12 before), no sideways scroll.
+  `contrast-live.mjs` in `C:\Python\tools\playwright` measures any agency
+  page, read only: `MSYS_NO_PATHCONV=1 AGENCY=<regex> PAGES=<paths>
+  [SHOTS=1] node contrast-live.mjs <out dir>`. Without `MSYS_NO_PATHCONV=1`
+  Git Bash rewrites `/agency/...` into a Windows path and the run dies
+  inside the admin view; the script's `finally` leaves it, but check the log
+  says "left the workspace: true".
