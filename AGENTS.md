@@ -4839,3 +4839,44 @@ TradeWorthy #20. Platform commit `9726517`, no migration.
   headline read without their dashes. `svcdesc-live.mjs` in
   `C:\Python\tools\playwright` does it again (`AGENCY=`, `PROFILES=`); the
   older `svc-live.mjs` is the 18 Dec services look and is kept.
+
+## Read from Google now (2026-12-20)
+
+Platform commit `9c33a33`, no migration. The listing was read back from
+Google once a day; a detail changed on Google itself stayed wrong on the tab
+until the next morning, and the only way sooner was "Check Google again",
+inside the notice that shows only when Google and the profile differ.
+
+- `ReadFromGoogle` (read-from-google.tsx) under "What customers see on
+  Google", both sides, linked businesses only, a managed client included
+  (it is a read, need `check`): "Read from Google today at 07:21, and again
+  every morning." and the button. Answers under the button and refreshes the
+  page, so the form remounts on Google's values and the notice comes or goes.
+  The time is `syncedAt ?? googleCheckedAt` (a save's read-back sets
+  `syncedAt` too), worked out in Britain's time by `readWhen`.
+- `readFromGoogleNow` (google-edits.ts) is the ONE way both actions read:
+  `checkGoogleEdits` for one business, answered by `readNowLine` (what
+  changed on Google itself since the last read, from `movedSince`, and how
+  many details Google shows customers differently). Pure rules in
+  google-edit-rules.ts, pinned.
+- Within `READ_AGAIN_SECONDS` (20) of the last read nothing is read and the
+  answer ("read a few seconds ago") is grey, `ok: true`: nothing failed, and a
+  button pressed in a loop must not spend everybody's share of Google's reads.
+- The notice has no read button of its own any more, so the tab never offers
+  two buttons for one job; `EDIT_WHAT_NOW` points to the button below it.
+  Its two buttons and the new one are 44px tall on a phone (`max-sm:min-h-11`).
+- The daily round reads a business unless it was read in the last 6 hours,
+  not 20. With 20, a read pressed at 2pm made the next morning's round skip
+  it, and the line says "every morning".
+- A press updates the stored copy and, like the daily round, emails the
+  agency's inbox only if Google shows customers something NEW (the alert
+  insert is the claim).
+- Seen live after the deploy, on the macaws.ai listing, at 1440 and 390px:
+  "Read from Google yesterday at 07:20" before; one press read Google once
+  (`google_checked_at` 03:31:46), answered "Nothing has changed since the
+  last read. Google shows customers 3 details differently, listed at the top
+  of this tab." and the line moved to "today at 03:31"; a second press at
+  once answered "a few seconds ago" in grey and read nothing; no alert,
+  email or log row was made; no sideways scroll; the button 44px on a phone.
+  `read-live.mjs` in `C:\Python\tools\playwright` does it again (`AGENCY=`,
+  `PROFILES=`, `PRESS=1` only on the platform's own agency).
