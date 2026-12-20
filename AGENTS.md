@@ -4793,3 +4793,49 @@ the client's own page said so, two screens down.
   `C:\Python\tools\playwright` does the live look, read only. PROBE names
   what sticks out past 390px on Today; FIXCSS tries a rule in that browser
   only, which is how the fix was proved before it was written.
+
+## A service can carry a description (2026-12-20)
+
+TradeWorthy #20. Platform commit `9726517`, no migration.
+
+- WHERE: on the Google profile tab, under the service chips, a fold
+  "Describe each service" says how many have one and lists a row per
+  service with "Write one" or "Change". The box opens in its row with a
+  count; Done only closes it; the row says "changed, not saved yet" with
+  Undo; the tab's one Save sends it. A service being added can be described
+  in the same save. A client whose agency runs the profile reads each
+  service with its description written out (`ProfileAsShown`).
+- WHERE GOOGLE KEEPS IT: `structuredServiceItem.description` on one of
+  Google's own services, `freeFormServiceItem.label.description` on one the
+  owner named. `serviceDescription`, `withDescription` in details-rules.ts.
+- LIMITS (`SERVICE_DESCRIPTION_LIMIT`): 300 on Google's own (its API
+  description says so, and a dry run refused 301), 250 on a typed one. That
+  250 is Google's RECOMMENDATION: a dry run accepted 251. The box keeps to it.
+- `servicesAfter` takes `describe` keyed by `serviceKey` (kept) or
+  `newServiceKey` (being added). A key the form never offered is ignored; a
+  description equal to what Google holds changes nothing, so the item goes
+  back exactly as it came, including one already over the limit that
+  somebody wrote on Google itself. Only a CHANGED one over the limit is
+  refused, by name, before anything is sent. The form sends `describeKey` and
+  `describeText` as two lists in step.
+- The daily Google-edits comparison is by name, so a description never
+  raises an alert. No suggested wording yet: TradeWorthy's note asks for "UK
+  wording from the starter pack", which is in neither repo.
+- `.field-input` sets 14px AFTER most rules in globals.css, so a phone rule
+  for a box must be written with it (`.field-input.svc-box`) or the iPhone
+  zoom fix silently does nothing. The preview's "inputs under 16px" line is
+  what caught it.
+- Same commit: the agency banner and the overview headline lost their
+  dashes; verify pins both.
+- Preview: `prev24` in the scratchpad (stubs `@/lib/gbp/basics` and `geo`
+  so `ProfileAsShown` bundles without a server). Steps `fold`, `write`,
+  `done`, `long`.
+- Seen live after the deploy (read only, Save never pressed, and the
+  database checked afterwards: no description stored, no save logged), at
+  1440 and 390px on GoPro (21 services, the count reading 300 on Google's
+  own) and the macaws.ai listing (12 typed, reading 250): the fold, a row
+  opened, typed and Done, the save bar saying "describing <name>", no
+  sideways scroll, the box 16px on a phone. The banner and the overview
+  headline read without their dashes. `svcdesc-live.mjs` in
+  `C:\Python\tools\playwright` does it again (`AGENCY=`, `PROFILES=`); the
+  older `svc-live.mjs` is the 18 Dec services look and is kept.
