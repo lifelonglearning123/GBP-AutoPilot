@@ -4916,3 +4916,61 @@ ordinary text, whatever the 3:1 brand refusal says about the fill.
   Git Bash rewrites `/agency/...` into a Windows path and the run dies
   inside the admin view; the script's `finally` leaves it, but check the log
   says "left the workspace: true".
+
+## Text in the agency's colour reads on white; no white words on it (2026-12-20)
+
+Platform commits `db137d5` and `43ee1d7`. No migration. Links and small text
+drawn in the agency's colour used the colour as it is, so a light one failed:
+macaws.ai's coral (#F05147) read 3.5:1 as a link on white.
+
+- `brandText(hex)` (brand-rules.ts, pinned): the colour itself where it reads
+  4.5:1 on `TEXT_GROUND` (#f3f4f6, the darkest light ground such text sits
+  on: cards are white, the page #f6f7f9, a hovered row gray-100); otherwise
+  the same colour with red, green and blue scaled down together, which keeps
+  the hue and saturation, one per cent at a time until it reads. Coral gives
+  #c5423a (5.0:1 on white), TK Marketing's #3a7eb5 gives #3574a7; Octopusup's
+  navy, Northgate's green and the default indigo come back unchanged.
+- `--brand-text` sits beside `--brand` and `--brand-ink`: both shell frames
+  set it, and so does the report article (with `--rp-brand-text` and
+  `--rp-brand-ink`). The `:root` default is #4f46e5, which verify holds to the
+  rule's answer for the default `--brand`. Utility: `text-brand-text`.
+- EVERY WORD DRAWN IN THE AGENCY'S COLOUR USES IT: `color: var(--brand-text)`
+  in CSS, `color: "var(--brand-text)"` inline, `text-brand-text` as a class.
+  Never `text-brand` or `color: var(--brand)`; verify fails on both. Fills,
+  bars, borders, focus rings and chart lines keep `--brand`: they are not
+  text, and their 3:1 is what `refuseBrandColour` already holds. The report's
+  30px figures keep `--rp-brand` (large text, 3:1).
+- The colour is still never changed for a BUTTON (refused, not darkened: it
+  is theirs). Text is the one exception, and it is never silent: `BrandColour`
+  on Settings prints the shade under the box whenever it differs ("Links and
+  small text use a darker shade, #c5423a, because this colour is too light to
+  read as text on white. Buttons and bars keep your colour.").
+- WHITE WORDS ON THE COLOUR, the rest of them. The 20 Dec check read one line
+  at a time and missed 14 buttons: five stylesheet rules setting `color: #fff`
+  on a `--brand` fill, and nine elements whose fill and class sat on different
+  lines of JSX. A third form, `var(--brand, #111827)` and the report's
+  `--rp-brand`, hid "Download PDF" until the live check found it. All take
+  `--brand-ink` (`--rp-brand-ink` in the report). verify now reads whole CSS
+  rule bodies and whole JSX opening tags, and matches all three forms.
+- The live baseline taken BEFORE the change is what found the button misses.
+  Coral on white and white on coral both measure 3.52:1, so a list of
+  readings cannot say which of the two it is; look at the element.
+- Also in the commit: the colour box is 16px and 44px tall on a phone, the
+  report's "who does this" label is 12px, and the bot's sample page lost two
+  long dashes (one in its browser-tab title).
+- Left, and said:
+  - The public sales page (`--sf-accent`) puts the agency's colour under text
+    and white words on light AND dark grounds (`.sf-button`, `.gd-button`,
+    `.sf-pillar`, `.pboard-chips` and more). It needs a shade per ground.
+  - TK Marketing's filled buttons stay at 4.35:1: neither white (4.35) nor
+    ink (4.08) reaches 4.5 on that blue, and only a darker fill would. Asking
+    them for a slightly deeper blue is cleaner than changing their colour.
+  - The report's faint grey (`--rp-faint`, 3.74:1) and the other grey texts
+    are not the agency's colour; they belong to the grey sweep.
+- Seen live, read only, at 1440 and 390px: macaws.ai (coral) Today, a
+  business's overview, Posts, Settings, Google profile and report tabs, the
+  agency's Settings and the Clients list; Octopusup (navy) and TK Marketing
+  (blue) Today and Clients. No word in the agency's colour and no filled
+  button under the bar anywhere but TK's known 4.35. Posts, the business's
+  Settings and the Clients lists measure zero. Before the deploy every coral
+  link and filled button read 3.28 to 3.52:1.
