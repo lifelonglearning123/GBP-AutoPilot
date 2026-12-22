@@ -5242,3 +5242,71 @@ Nothing was wrong with the upload: platform `155cad2` only corrects a sentence.
   what is first in line.
 - `real-tests.mjs` `STEP=signed-upload` now also prints the grid's line and
   the line after the upload.
+
+## An agency's team checks a business and sends the owner a link (2026-12-22)
+
+Growtth ai used the free check on their own sales page to help prospects, and
+were refused after a few: a signed-in user who opens their own address is sent
+to `/agency` (`homePathForCurrentUser`), so the team only ever reached the
+check signed out, as a stranger. `fromTeam` was never true for anybody (no
+row since October), their lookups became leads, and the 8-an-hour visitor
+limit stopped them. Platform `6e74bf5` and `3940302`, migration 0061.
+
+- "CHECK A BUSINESS" is the first card on Find leads (`TeamCheck`,
+  team-check.tsx; actions in `src/app/agency/prospects/team-check-actions.ts`,
+  each `requireAgencyUser()`, no redirects). Name or a Maps link, town, pick
+  the listing, then the same result the sales page gives: score, rank, rivals,
+  searches and the gaps. It is the free check itself (`searchForCheck`,
+  `searchByLink`, `runFreeCheck`) with `{ team: true, by }`, not a second
+  scorer.
+- THE TEAM'S LIMIT IS 50 A DAY between them (`TEAM_CHECKS_PER_DAY`,
+  `teamChecksToday`, Britain's day) instead of 8 an hour each. Their rows are
+  `from_team` and carry `checked_by`, so they are never leads and never count
+  towards the 200 a day the sales page allows (`counts()` now leaves
+  `from_team` out). `guardSpend` and the platform ceilings still apply; the
+  7-day cache still answers a repeat for nothing.
+- THE LINK is a ROW, `gbp_check_shares` (RLS listed): a token and a FROZEN copy
+  of the result (`SharedCheck`, made by `sharedSnapshot`), so opening it
+  searches nothing and says what was true on the day. One live link per check;
+  "Switch off" in "Your checks" ends it (404 after). Views come from a
+  two-second beacon (`/check/<token>/seen`), so a mail scanner does not count.
+- `/check/<token>` is public (`PUBLIC_PATHS`) and answers only on the agency's
+  OWN address (or on the platform's, for an agency with no verified domain of
+  its own), in its name, logo, colour and fonts (`SharedCheckView`, a `.sf`
+  page with `salesColours`), kept out of search engines, naming no platform
+  and no supplier. The buy button shows only on its own address with Stripe
+  ready.
+- ONE DRAWING: `CheckSummary` is the console's preview and the owner's page,
+  so what the team sees is what the owner gets. `ScoreDial` moved into it from
+  profile-check.tsx.
+- "Your checks" lists one row per business from the last 30 days
+  (`CHECKED_DAYS`), with whether the link was opened and who checked it.
+- NO PORTAL COUNTERPART, on purpose: this is the agency selling, not work on a
+  client's business. Help: the agency-only "Checking a business you want to
+  win" (`check-a-business`).
+- The checks Growtth already ran from their sales page are still among their
+  leads; nothing marks them as the team's after the fact.
+
+Learnt on the live site:
+- THE LIVE BUILD DROPPED A SPACE the preview kept: `{check.coverage} of the
+  100 points` rendered "63of the 100 points" in production. Write it as
+  `{x}{" "}of`, as profile-check.tsx already did; verify pins this one. A
+  number followed by words in JSX is worth reading on the live page.
+- The team's not-found hint no longer says to type the name exactly. The
+  visitor rule (never blame the typing) holds for the team too.
+- Seen live on the macaws.ai workspace, at 1280 and 390px: an unknown
+  well-formed link is a 404 on the platform's address and on another agency's
+  (so the table exists); a real check of J's Electrical, a link on
+  local.macaws.ai, the owner page opened signed out at both widths with no
+  sideways scroll, nothing under the contrast bar, `noindex`, "Opened 2 times"
+  in the list, and the link a 404 once switched off.
+- `C:\Python\tools\playwright\team-check-live.mjs <out dir>` does the look
+  again. Read only by default; `RUN=1 NAME= TOWN= PICK=` runs one real check on
+  the macaws.ai workspace and switches its link off; `OFF=1` only switches off
+  any link left open. It never prints a token. Its own contrast reading goes
+  through a canvas: Tailwind writes colours as oklch, and reading the numbers
+  out of `oklch(...)` as if they were rgb reported every table heading as
+  unreadable.
+- THIS PC SLEEPS during long runs (`ERR_NETWORK_IO_SUSPENDED`), which leaves
+  the admin view open and a test link live. Run `OFF=1` (or `STEP=leave` with
+  real-tests.mjs) afterwards whenever a log ends in "LEAVE FAILED".
