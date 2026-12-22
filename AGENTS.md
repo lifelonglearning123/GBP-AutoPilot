@@ -5194,3 +5194,51 @@ Tools and what they cannot see:
 - A network drop in the middle of a run that uses "View their workspace"
   leaves the saved session inside the agency ("LEAVE FAILED"). End it with
   `STEP=leave node real-tests.mjs <out dir>` before anything else.
+
+## "Still cannot upload a video", checked; a waiting video is said as a video (2026-12-22)
+
+Growtth's customer was reported as still unable to upload a video, with the
+same picture as on 19 Dec (the file was saved before the fix went live).
+Nothing was wrong with the upload: platform `155cad2` only corrects a sentence.
+
+- WHAT THE EVIDENCE SAID. Since the fix (19 Dec 15:31 UTC) no upload from
+  that agency had reached the new code: no row in `gbp_upload_slots`, no
+  `POST /api/gbp/photos` from its address in the hosting logs. The only
+  uploads through it were our own tests.
+- A PAGE OPENED BEFORE THE FIX STILL FAILS THE OLD WAY. It posts the file
+  itself, the hosting refuses anything over about 4.5MB before our code runs,
+  and the old page prints the old "Those photos could not be added." The
+  "This page is out of date" answer only reaches an old tab whose upload is
+  under 4.5MB. THE HOSTING DOES NOT LOG THOSE REFUSALS: our own 6MB test of
+  19 Dec, answered 413, is in no log. So an old tab's failure leaves no trace
+  anywhere, and "no trace" cannot tell "did not try" from "tried on an old
+  page". The cure is a reload (Ctrl+F5).
+- PROVED ON THE LIVE SITE, macaws.ai listing, each removed afterwards and
+  nothing sent to Google: a 37.9MB 15-second mp4 (the size the 19 Dec test
+  never covered; that one was 7.6MB), and the customer's own video as it came
+  over WhatsApp (4.2MB, 14.7 s, H.264). Start, two storage PUTs (the video and
+  its still) and finish all answered 200.
+- THE HOSTING LOGS CAN BE READ FROM THIS PC: the Vercel CLI is signed in and
+  `platform/.vercel` is linked. From `platform/`: `npx --no-install vercel
+  logs --environment production --since <ISO time> -n 1000 -j -q <text>`
+  (JSON lines: `domain`, `requestMethod`, `requestPath`,
+  `responseStatusCode`, `timestamp`); `--status-code 5xx` filters by answer.
+  `-q` matches the path (a profile id works), not the domain. They went back
+  at least six days. A business page's tabs are all fetched in the same
+  minute as the page (link prefetch), so a GET of `/posts` is not proof that
+  anybody opened Posts.
+- THE SENTENCE. With a video first in line the photo grid said "The next goes
+  up <day> on that day's post". A video never goes on a post: Google's posts
+  take pictures only, `takePhotoForPost` passes a video by, and it goes into
+  the profile's photos by itself on the photo day. `nextUpLine` and
+  `videoNextLine` (queue-rules.ts, pinned) say so: "The next is a video: it
+  goes into the photos on Google on Tue 29 Dec, not onto that day's post.
+  After that, one every two weeks." `photosQueuedLine` takes `nextKind`, so
+  the line after an upload says the same. Both read what is first in line
+  from the queue (the first `queued` row; `photosFor` orders by when added).
+  Seen live at 1280 and 390px: three lines on a phone, no sideways scroll.
+- Not changed: the queue row of a photo day still draws a waiting video's
+  still beside that day's post, and the web-link action's answer does not know
+  what is first in line.
+- `real-tests.mjs` `STEP=signed-upload` now also prints the grid's line and
+  the line after the upload.
